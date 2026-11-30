@@ -9,6 +9,11 @@ on:
     branches: [claude/project-thread-xrrwrr]
     paths: [.github/wake-research/trigger.txt]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: mode.txt の代わりに使うモード（空なら mode.txt）
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -45,7 +50,10 @@ jobs:
           echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
           mkdir -p work logs
           openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-research/bundle.enc | tar xz -C work
-          echo "MODE=$(cat .github/wake-research/mode.txt)" >> "$GITHUB_ENV"
+          m="${{ inputs.mode }}"; [ -n "$m" ] || m=$(cat .github/wake-research/mode.txt)
+          echo "MODE=$m" >> "$GITHUB_ENV"
+          # 24場の攻略（venue）は公式結果を11/30まで使う
+          if [[ "$m" == *venue* ]]; then printf "K_START=2024-11-01\nK_END=2026-11-30\n" >> "$GITHUB_ENV"; else printf "K_START=2021-10-17\nK_END=2026-11-11\n" >> "$GITHUB_ENV"; fi
       - name: Restore official results cache
         if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl')"
         uses: actions/cache/restore@v4
@@ -58,12 +66,12 @@ jobs:
         run: |
           cd work && mkdir -p research/ashi-marks-20261112 && cp research/bet-modes-20261106/kfetch.py research/ashi-marks-20261112/kfetch.py
           # 公式の公開データ（Kファイル）。時間がかかるので100分で区切り、続きは次の実行で（キャッシュに残る）
-          timeout 100m python research/ashi-marks-20261112/kfetch.py 2021-10-17 2026-11-11 | grep -v "^failed" || true
+          timeout 100m python research/ashi-marks-20261112/kfetch.py $K_START $K_END | grep -v "^failed" || true
           n=$(ls research/ashi-marks-20261112/data_k | wc -l); echo "K files: $n"
           python - <<'PY' >> "$GITHUB_ENV"
           import datetime as dt, pathlib
           d = pathlib.Path('research/ashi-marks-20261112/data_k'); have = {p.name[:10] for p in d.iterdir()}
-          a = dt.date(2021, 10, 17); b = dt.date(2026, 11, 11); miss = sum((a + dt.timedelta(i)).isoformat() not in have for i in range((b - a).days + 1))
+          import os; a = dt.date.fromisoformat(os.environ['K_START']); b = dt.date.fromisoformat(os.environ['K_END']); miss = sum((a + dt.timedelta(i)).isoformat() not in have for i in range((b - a).days + 1))
           print(f'K_MISSING={miss}'); print('K_OK=' + ('1' if miss <= 5 else '0'))
           PY
       - name: Save official results cache
@@ -205,6 +213,14 @@ jobs:
           mkdir -p work/tr && openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/tabrebuild.enc | gunzip > work/tr/tabrebuild.mjs
           limit=0; if [[ "$MODE" == *sample* ]]; then limit=400; fi
           node work/tr/tabrebuild.mjs 2026-07-25 2026-11-19 $limit > logs/tabrebuild.log 2>&1
+      - name: Venue guide (24 venues, latest 1 year)
+        if: contains(env.MODE, 'venue') && env.K_OK == '1'
+        run: |
+          set -euo pipefail
+          # 24場の攻略：足の印・ターン・展示区分・決まり手職人を場ごとに1年分（2025/12/1〜2026/11/30）。読み取りのみ、数字はログに出さない。
+          mkdir -p work/vg && openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/venue.enc | tar xz -C work/vg
+          node work/vg/research/venue-guide-20261201/export_ex.mjs 2025-07-07 2026-11-30 work/vg/ex.jsonl > logs/venue_export.log 2>&1
+          python work/vg/research/venue-guide-20261201/venue_job.py work/research/ashi-marks-20261112/data_k work/vg/ex.jsonl work/vg/venue.json > logs/venue.log 2>&1
       - name: Upload encrypted model output
         if: contains(env.MODE, 'tickets')
         uses: actions/upload-artifact@v4
@@ -230,6 +246,7 @@ jobs:
           files = {f'logs/{p.name}': p for p in pathlib.Path('logs').glob('*.log')}
           for n in ('tmpl.json', 'tmpl.txt', 'scan.json', 'scan_t5.json', 'aitype.txt', 'partners.txt', 'partners.json', 'tabstats.json', 'live.txt', 'live_tabs.csv', 'honmei.txt', 'tabs.txt', 'marks.txt', 't5thr.txt', 't5check.txt', 'tickets.txt', 'report.json', 'report_v4r.json', 'analysis.txt', 'analysis.json', 'v4r/wake-probability-model-v4.json', 'v4r/placement-v4-fixtures.json'):
               if (base / n).exists(): files[n] = base / n
+          if pathlib.Path('work/vg/venue.json').exists(): files['venue.json'] = pathlib.Path('work/vg/venue.json')
           for p in sorted(pathlib.Path('work/tr/out').glob('*')):
               if p.suffix in ('.json', '.jsonl'): files[f'tabrebuild/{p.name}'] = p
           for name, p in files.items():
