@@ -12,7 +12,7 @@ export function chatInput(body) {
  if (!text && !image) throw fail('メッセージか画像を入力してください。');
  return {text,image};
 }
-export async function chatAction({member,admin,query,rpc},method,params={},body={}) {
+export async function chatAction({member,admin,query,rpc,notify},method,params={},body={}) {
  if(!member?.email) throw fail('ログインしてください。',401);
  const requested=method==='POST'?body.email:params.email;
  const email=admin&&requested?String(requested).trim().toLowerCase():member.email;
@@ -24,7 +24,9 @@ export async function chatAction({member,admin,query,rpc},method,params={},body=
   } else {
    const {text,image}=chatInput(body);
    if(admin){const rows=await query('rein_memberships',{select:'google_email',normalized_email:`eq.${email}`,limit:'1'});if(!rows.length)throw fail('REIN会員が見つかりません。',404);}
-   await rpc('rein_chat_send',{p_email:email,p_sender:admin?'admin':'user',p_request_id:body.requestId,p_body:text,p_image:image});
+   const messageId=await rpc('rein_chat_send',{p_email:email,p_sender:admin?'admin':'user',p_request_id:body.requestId,p_body:text,p_image:image});
+   // メール通知はその場で1回試す。失敗しても送信は成功扱い（cron がやり直す）。
+   if(notify&&Number.isSafeInteger(Number(messageId)))await notify(Number(messageId)).catch(()=>console.error('Chat email deferred to retry worker'));
   }
   return {ok:true};
  }

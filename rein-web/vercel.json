@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
-  "regions": ["hnd1"],
+  "regions": [
+    "hnd1"
+  ],
   "git": {
     "deploymentEnabled": {
       "*": false,
@@ -20,6 +22,10 @@
     {
       "path": "/api/cron/rein-bookers-codes",
       "schedule": "3 * * * *"
+    },
+    {
+      "path": "/api/cron/rein-chat-email",
+      "schedule": "*/5 * * * *"
     }
   ],
   "functions": {
