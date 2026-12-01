@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { SUPABASE_URL } from '@/lib/supabase/config';
 import { isReinAdmin } from '@/lib/rein-admin';
 import { chatAction } from '@/lib/support-chat.mjs';
+import { processChatEmail, serviceDb } from '@/lib/support-chat-email.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'cache-control':'private, no-store'}});
@@ -18,7 +19,8 @@ async function handle(request:NextRequest){
   let body={};if(request.method==='POST'){if(Number(request.headers.get('content-length')||0)>1450000)return json({ok:false,error:'送信データが大きすぎます。'},413);const text=await request.text();if(text.length>1450000)return json({ok:false,error:'送信データが大きすぎます。'},413);try{body=JSON.parse(text);}catch{return json({ok:false,error:'入力内容を確認してください。'},400);}if(!body||typeof body!=='object'||Array.isArray(body))return json({ok:false,error:'入力内容を確認してください。'},400);}
   const query=(table:string,params:Record<string,string>)=>db(`${table}?${new URLSearchParams(params)}`);
   const rpc=(name:string,payload:unknown)=>db(`rpc/${name}`,payload);
-  return json(await chatAction({member:{email},admin,query,rpc},request.method,Object.fromEntries(request.nextUrl.searchParams),body));
+  const notify=(id:number)=>processChatEmail({db:serviceDb(SUPABASE_URL,key),apiKey:process.env.RESEND_API_KEY,adminEmails:process.env.REIN_ADMIN_EMAILS},id);
+  return json(await chatAction({member:{email},admin,query,rpc,notify},request.method,Object.fromEntries(request.nextUrl.searchParams),body));
  }catch(e){const error=e as Error&{status?:number};const rate=error.message.includes('CHAT_RATE_LIMIT');return json({ok:false,error:rate?'続けて送信する場合は5秒お待ちください。':error.status?error.message:'通信できませんでした。少し待って再試行してください。'},rate?429:error.status||503);}
 }
 export const GET=handle;
