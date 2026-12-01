@@ -24,7 +24,7 @@ test('rows are merged per race in start order and tagged without changing any ju
   assert.equal(rows[3].startsAt, Date.parse('2026-12-01T16:00:00+09:00'));
   assert.equal(rows[3].tags[0].text, '⭐ お気に入り 2頭');
   // 数字はこれから発走のレースだけ。
-  assert.deepEqual(hub.hubCounts(rows, now), { all: 3, teppan: 0, solid: 0, middle: 0, rough: 1, fav: 2, value: 1 });
+  assert.deepEqual(hub.hubCounts(rows, now), { all: 3, graded: 0, teppan: 0, solid: 0, middle: 0, rough: 1, fav: 2, value: 1 });
   assert.equal(hub.inGroup(rows[0], 'teppan'), true);
   assert.equal(hub.inGroup(rows[0], 'rough'), false);
   assert.equal(hub.inGroup(rows[1], 'all'), true);
@@ -33,4 +33,6 @@ test('rows are merged per race in start order and tagged without changing any ju
 test('the 鉄板 button is offered for 地方 only', () => {
   assert.ok(hub.hubGroups('nar').some(g => g.key === 'teppan'));
   assert.ok(!hub.hubGroups('jra').some(g => g.key === 'teppan'));
+  assert.ok(hub.hubGroups('jra').some(g => g.key === 'graded'));
+  assert.ok(!hub.hubGroups('nar').some(g => g.key === 'graded'));
 });

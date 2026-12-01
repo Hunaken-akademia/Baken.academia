@@ -74,6 +74,8 @@ export type FinderRow = {
   teppan?: boolean; favoriteFinish?: number | null;
   // 妙味馬（picks.valueHorses）の頭数。一覧の札に使う。
   value?: number;
+  // 重賞（中央の定例重賞。過去の傾向を見られるレース）。lib/race-finder-server.ts で付ける。
+  graded?: boolean;
 };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 

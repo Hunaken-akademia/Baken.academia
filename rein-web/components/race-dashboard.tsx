@@ -50,6 +50,7 @@ import { OddsTrendPanel } from "@/components/odds-trend-panel";
 import { ReferenceResultsBoard } from "@/components/reference-results-board";
 import { RaceFinder } from "@/components/race-finder";
 import { Fold } from "@/components/fold";
+import { CourseTrend } from "@/components/course-trend";
 import { ReinMenu } from "@/components/rein-menu";
 import { BetTabs, MyPickCheck, RaceNavi } from "@/components/bet-tabs";
 import { GradedTrends } from "@/components/graded-trends";
@@ -1198,6 +1199,8 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             </CardContent>
           </Card>
         </div>
+          {free ? <FreeLocked className="mb-4" title="このコースの傾向（枠の有利不利・1番人気の成績）" text="2019年からの同じコースの結果をもとに、内枠・外枠の有利不利と1番人気の成績を会員版で見られます。" />
+            : <CourseTrend league={data.race.league === "nar" ? "nar" : "jra"} title={data.race.title} course={data.race.course} gates={data.horses} />}
         <div id="race-condition-matrix" className="min-w-0 scroll-mt-28">
           <ConditionMatrix key={data.race.raceId} horses={data.horses} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
         </div>

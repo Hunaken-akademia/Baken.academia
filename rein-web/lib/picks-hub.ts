@@ -3,15 +3,16 @@
 import { RACE_KINDS, type FinderRow, type League, type RaceKind } from "./race-finder";
 import type { FavoriteMatch } from "./favorites";
 
-export type HubGroup = "all" | "teppan" | RaceKind | "fav" | "value";
+export type HubGroup = "all" | "graded" | "teppan" | RaceKind | "fav" | "value";
 export type HubTag = { id: string; group: Exclude<HubGroup, "all">; text: string };
 export type HubRow = {
   raceId: string; venue: string; number: number; start: string; startsAt: number | null; title: string;
   tags: HubTag[]; finder: FinderRow | null; favorites: FavoriteMatch["items"];
 };
 
-export const HUB_GROUPS: Array<{ key: HubGroup; label: string; narOnly?: boolean }> = [
+export const HUB_GROUPS: Array<{ key: HubGroup; label: string; narOnly?: boolean; jraOnly?: boolean }> = [
   { key: "all", label: "すべて" },
+  { key: "graded", label: "🏆 重賞", jraOnly: true },
   { key: "teppan", label: "◎ 鉄板", narOnly: true },
   { key: "solid", label: "固め" },
   { key: "middle", label: "中穴" },
@@ -20,7 +21,7 @@ export const HUB_GROUPS: Array<{ key: HubGroup; label: string; narOnly?: boolean
   { key: "fav", label: "⭐ お気に入り" },
 ];
 
-export const hubGroups = (league: League) => HUB_GROUPS.filter(group => !group.narOnly || league === "nar");
+export const hubGroups = (league: League) => HUB_GROUPS.filter(group => (!group.narOnly || league === "nar") && (!group.jraOnly || league === "jra"));
 
 // "HH:MM"（日本時間）とその日の日付から発走時刻を作る。一覧に無いレース（オッズ未保存）のお気に入り用。
 function startOf(date: string, start: string): number | null {
@@ -33,6 +34,7 @@ export function buildHubRows(rows: FinderRow[], matches: FavoriteMatch[], date =
   const map = new Map<string, HubRow>();
   for (const row of rows) {
     const tags: HubTag[] = [];
+    if (row.graded) tags.push({ id: "graded", group: "graded", text: "🏆 重賞" });
     if (row.teppan) tags.push({ id: "teppan", group: "teppan", text: "◎ 鉄板" });
     if (row.kind) tags.push({ id: row.kind, group: row.kind, text: RACE_KINDS[row.kind].label });
     if ((row.value ?? 0) > 0) tags.push({ id: "value", group: "value", text: `妙味馬 ${row.value}頭` });
@@ -55,7 +57,7 @@ export const inGroup = (row: HubRow, group: HubGroup) => group === "all" || row.
 
 // 区分ボタンの数字（これから発走のレースだけ）。
 export function hubCounts(rows: HubRow[], now: number): Record<HubGroup, number> {
-  const counts: Record<HubGroup, number> = { all: 0, teppan: 0, solid: 0, middle: 0, rough: 0, fav: 0, value: 0 };
+  const counts: Record<HubGroup, number> = { all: 0, graded: 0, teppan: 0, solid: 0, middle: 0, rough: 0, fav: 0, value: 0 };
   for (const row of rows) {
     if (hubClosed(row, now)) continue;
     counts.all++;

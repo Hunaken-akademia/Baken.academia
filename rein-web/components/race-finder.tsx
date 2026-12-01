@@ -9,7 +9,7 @@ const pct = (n: number, d: number) => d ? `${Math.round(n / d * 1000) / 10}%` : 
 const yen = (n: number) => `${n.toLocaleString()}円`;
 const timeJst = (iso: string | null) => iso && Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(11, 16) : null;
 const tagTone: Record<HubTag["group"], string> = {
-  teppan: "bg-amber-300 text-[#07111f]", solid: "bg-sky-300 text-[#07111f]", middle: "bg-slate-300 text-[#07111f]", rough: "bg-rose-400 text-[#07111f]",
+  graded: "bg-yellow-200 text-[#07111f]", teppan: "bg-amber-300 text-[#07111f]", solid: "bg-sky-300 text-[#07111f]", middle: "bg-slate-300 text-[#07111f]", rough: "bg-rose-400 text-[#07111f]",
   value: "border border-amber-300/60 text-amber-100", fav: "border border-yellow-200/60 text-yellow-100",
 };
 const isKind = (group: HubGroup): group is RaceKind => group === "solid" || group === "middle" || group === "rough";
@@ -55,7 +55,7 @@ export function RaceFinder({ league, onOpen }: { league: League; onOpen: (raceId
   const teppan = league === "nar" ? naviStat("nar", "teppan") : null, base = naviBase(league);
   return <section aria-label="これからの狙い目レース" data-testid="race-finder" className="mt-5 rounded-2xl border border-rose-400/30 bg-[#0c192a] p-4 sm:p-5">
     <h2 className="font-bold text-rose-100">🎯 これからの狙い目レース</h2>
-    <p className="mt-1 text-xs leading-5 text-slate-400">本日のレースを発走順に並べ、レースの型（固め・中穴・荒れそう）{league === "nar" ? "・鉄板" : ""}・妙味馬・お気に入りの出走を札で示します。ボタンで絞り込めます。</p>
+    <p className="mt-1 text-xs leading-5 text-slate-400">本日のレースを発走順に並べ、レースの型（固め・中穴・荒れそう）{league === "nar" ? "・鉄板" : "・重賞"}・妙味馬・お気に入りの出走を札で示します。ボタンで絞り込めます。</p>
     <div role="group" aria-label="レースの区分" className="mt-3 flex gap-1 overflow-x-auto pb-1 text-sm" data-no-swipe>
       {hubGroups(league).map(g => <button key={g.key} type="button" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}
         className={`min-h-11 shrink-0 rounded-lg border px-3 font-bold ${group === g.key ? "border-rose-300 bg-rose-300/15 text-rose-50" : "border-slate-700 text-slate-300"}`}>
@@ -72,6 +72,7 @@ export function RaceFinder({ league, onOpen }: { league: League; onOpen: (raceId
       </div>
     </>}
     {group === "teppan" && teppan && <p data-testid="teppan-note" className="mt-3 rounded-lg bg-black/20 p-3 text-xs leading-6 text-slate-300">人気が集中していて、REINの本命も1番人気と同じレース。過去{teppan.races}Rで1番人気の勝率{teppan.favWin}%・3着内{teppan.favTop3}%（全体は{base.favWin}%・{base.favTop3}%）。</p>}
+    {group === "graded" && <p className="mt-3 rounded-lg bg-black/20 p-3 text-xs leading-6 text-slate-300">本日の重賞です。レース画面で、過去の傾向・過去の1〜3着・過去の展開と今年の出走馬を見比べられます。</p>}
     {group === "value" && <p className="mt-3 rounded-lg bg-black/20 p-3 text-xs leading-6 text-slate-300">妙味馬（4番人気以下で、REINの評価が世間より高い馬）がいるレースです。馬はレース画面の本命・対抗・穴候補の下に出ます。買い推奨や期待値ではありません。</p>}
     {group === "fav" && favorites && !(favorites.horses?.length || favorites.jockeys?.length) && <p className="mt-3 rounded-lg bg-black/20 p-3 text-xs leading-6 text-slate-300">馬の詳細で「次走も注目する」を付けた馬と、騎手タブで☆を付けた騎手の出走がここに並びます。</p>}
     <div className="mt-3 flex items-center justify-between gap-2 text-xs">

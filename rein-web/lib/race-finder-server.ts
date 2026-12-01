@@ -3,10 +3,11 @@ import { getCache } from "@vercel/functions";
 import { dateJst, serverData, storedSnapshot } from "./server-snapshots";
 import { mapWithConcurrency } from "./rein-live";
 import { venueOfRace } from "./odds-trend-board";
+import { hasGradedRaceHistory } from "./graded-race-catalog";
 import { finderRow, type FinderRow, type League, type RaceFinder } from "./race-finder";
 
 // Reads the cron-refreshed live snapshots; no source site is fetched here.
-const cache = getCache({ namespace: "rein-race-finder-v3" });
+const cache = getCache({ namespace: "rein-race-finder-v4" });
 const pending = new Map<string, Promise<RaceFinder>>();
 const headers = { "cache-control": "private, no-store" };
 
@@ -20,7 +21,7 @@ async function build(league: League, date: string): Promise<RaceFinder> {
     if (saved?.raceId) return saved;
     const payload = (await storedSnapshot(meta.race_id, "live").catch(() => ({ snapshot: null }))).snapshot?.payload;
     if (!payload?.race || payload.race.raceId !== meta.race_id) return null;
-    const row = finderRow(meta.race_id, league, venueOfRace(meta.race_id, league) ?? "", payload);
+    const row: FinderRow = { ...finderRow(meta.race_id, league, venueOfRace(meta.race_id, league) ?? "", payload), graded: hasGradedRaceHistory({ league, title: String(payload.race.title ?? ""), raceId: meta.race_id }) };
     await cache.set(key, row, { ttl: 86_400 }).catch(() => {});
     return row;
   });
