@@ -55,14 +55,14 @@ jobs:
           # 24場の攻略（venue）は公式結果を11/30まで使う
           if [[ "$m" == *venue* ]]; then printf "K_START=2024-11-01\nK_END=2026-11-30\n" >> "$GITHUB_ENV"; else printf "K_START=2021-10-17\nK_END=2026-11-11\n" >> "$GITHUB_ENV"; fi
       - name: Restore official results cache
-        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl')"
+        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei')"
         uses: actions/cache/restore@v4
         with:
           path: work/research/ashi-marks-20261112/data_k
           key: wake-k-v1-${{ github.run_id }}
           restore-keys: wake-k-v1-
       - name: Fetch official results (K files)
-        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl')"
+        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei')"
         run: |
           cd work && mkdir -p research/ashi-marks-20261112 && cp research/bet-modes-20261106/kfetch.py research/ashi-marks-20261112/kfetch.py
           # 公式の公開データ（Kファイル）。時間がかかるので100分で区切り、続きは次の実行で（キャッシュに残る）
@@ -75,13 +75,13 @@ jobs:
           print(f'K_MISSING={miss}'); print('K_OK=' + ('1' if miss <= 5 else '0'))
           PY
       - name: Save official results cache
-        if: always() && !contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl')
+        if: always() && !contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei')
         uses: actions/cache/save@v4
         with:
           path: work/research/ashi-marks-20261112/data_k
           key: wake-k-v1-${{ github.run_id }}
       - name: Restore model output (analyze-only mode)
-        if: contains(env.MODE, 'analyze') || contains(env.MODE, 'tickets') || contains(env.MODE, 'marks') || contains(env.MODE, 'tabs') || contains(env.MODE, 'honmei') || contains(env.MODE, 'live') || contains(env.MODE, 'tabstats') || contains(env.MODE, 'partners') || contains(env.MODE, 'aitype') || contains(env.MODE, 'scan') || contains(env.MODE, 'tmpl')
+        if: contains(env.MODE, 'analyze') || contains(env.MODE, 'tickets') || contains(env.MODE, 'marks') || contains(env.MODE, 'tabs') || contains(env.MODE, 'honmei') || contains(env.MODE, 'live') || contains(env.MODE, 'tabstats') || contains(env.MODE, 'partners') || contains(env.MODE, 'aitype') || contains(env.MODE, 'scan') || contains(env.MODE, 'tmpl') || contains(env.MODE, 'gosei')
         uses: actions/cache/restore@v4
         with:
           path: enc
@@ -198,6 +198,16 @@ jobs:
           node $f/export_t5.mjs 2026-08-01 2026-11-11 > logs/export_t5.log 2>&1
           openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/tmpl.enc -out $f/tmpl.py
           python $f/tmpl.py $f/out > logs/tmpl.log 2>&1
+      - name: Synthetic odds skip rule (1 year)
+        if: contains(env.MODE, 'gosei')
+        run: |
+          set -euo pipefail
+          # 合成オッズで「見送り」を出す案の検証（読み取りのみ、数字はログに出さない）
+          f=work/research/hit-miss-20261113; [ -f $f/out/races.npz ] || openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in enc/out.enc | tar xz -C $f
+          node $f/export_t5.mjs 2026-08-01 2026-11-11 > logs/export_t5.log 2>&1
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/gosei.enc -out $f/gosei.py
+          python $f/gosei.py $f/out > logs/gosei.log 2>&1
+          SUBSET=t5 python $f/gosei.py $f/out > logs/gosei_t5.log 2>&1
       - name: Partner selection by course and kimarite (1 year)
         if: contains(env.MODE, 'partners')
         run: |
@@ -244,7 +254,7 @@ jobs:
               print('token retry', e); time.sleep(5 * (i + 1))
           run = os.environ['GITHUB_RUN_ID']; base = pathlib.Path('work/research/hit-miss-20261113')
           files = {f'logs/{p.name}': p for p in pathlib.Path('logs').glob('*.log')}
-          for n in ('tmpl.json', 'tmpl.txt', 'scan.json', 'scan_t5.json', 'aitype.txt', 'partners.txt', 'partners.json', 'tabstats.json', 'live.txt', 'live_tabs.csv', 'honmei.txt', 'tabs.txt', 'marks.txt', 't5thr.txt', 't5check.txt', 'tickets.txt', 'report.json', 'report_v4r.json', 'analysis.txt', 'analysis.json', 'v4r/wake-probability-model-v4.json', 'v4r/placement-v4-fixtures.json'):
+          for n in ('gosei.json', 'gosei_t5.json', 'tmpl.json', 'tmpl.txt', 'scan.json', 'scan_t5.json', 'aitype.txt', 'partners.txt', 'partners.json', 'tabstats.json', 'live.txt', 'live_tabs.csv', 'honmei.txt', 'tabs.txt', 'marks.txt', 't5thr.txt', 't5check.txt', 'tickets.txt', 'report.json', 'report_v4r.json', 'analysis.txt', 'analysis.json', 'v4r/wake-probability-model-v4.json', 'v4r/placement-v4-fixtures.json'):
               if (base / n).exists(): files[n] = base / n
           if pathlib.Path('work/vg/venue.json').exists(): files['venue.json'] = pathlib.Path('work/vg/venue.json')
           for p in sorted(pathlib.Path('work/tr/out').glob('*')):
