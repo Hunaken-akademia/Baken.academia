@@ -1,0 +1,143 @@
+name: WAKE research pre-race-alert (private bundle)
+
+# WAKE（競艇）の研究計算（2026-12-01）：「今日の注意レース」（イン危険・本命不在）を、本当に展示前の材料だけで1年分確かめる。
+# 作りは wake-meet-research.yml と同じ。コードは暗号化して置き、鍵・データ・結果の保存は Supabase の関数 github-wake-research が GitHub の OIDC で確かめたときだけ。
+on:
+  push:
+    branches: [claude/project-thread-j7mgvm]
+    paths: [.github/wake-alert/trigger.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: wake-alert-research
+  cancel-in-progress: false
+
+env:
+  WAKE_BROKER_URL: https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-wake-research
+  JOB: pre-race-alert-20261201
+  F: work/research/nige-allow-20261128
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    outputs:
+      k_ok: ${{ steps.k.outputs.k_ok }}
+      variants: ${{ steps.v.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libarchive-dev >/dev/null
+      - id: v
+        run: echo "variants=$(cat .github/wake-alert/variants.json)" >> "$GITHUB_OUTPUT"
+      - name: Unpack private bundle
+        run: |
+          set -euo pipefail
+          tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
+          key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
+          echo "::add-mask::$key"; echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
+          mkdir -p work logs
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-alert/bundle.enc | tar xz -C work
+      - name: Restore official results cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-alert-k-v1-${{ github.run_id }}
+          restore-keys: |
+            wake-alert-k-v1-
+            wake-meet-k-v1-
+      - name: Fetch official results (K files)
+        id: k
+        run: |
+          cd work && mkdir -p research/ashi-marks-20261112 && cp research/bet-modes-20261106/kfetch.py research/ashi-marks-20261112/kfetch.py
+          timeout 230m python research/ashi-marks-20261112/kfetch.py 2021-10-17 2026-11-26 | grep -v "^failed" || true
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime as dt, pathlib
+          d = pathlib.Path('research/ashi-marks-20261112/data_k'); have = {p.name[:10] for p in d.iterdir()}
+          a = dt.date(2021, 10, 17); b = dt.date(2026, 11, 26); miss = sum((a + dt.timedelta(i)).isoformat() not in have for i in range((b - a).days + 1))
+          print('k_ok=' + ('1' if miss <= 5 else '0'))
+          PY
+      - name: Save official results cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-alert-k-v1-${{ github.run_id }}
+      - name: Export DB tables
+        if: steps.k.outputs.k_ok == '1'
+        run: |
+          set -euo pipefail
+          node $F/export.mjs 2025-06-01 2026-11-26 > logs/export.log 2>&1
+          node $F/export_t5.mjs 2026-08-01 2026-11-26 > logs/export_t5.log 2>&1
+          mkdir -p enc && tar cz -C $F data | openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -out enc/data.enc
+      - uses: actions/upload-artifact@v4
+        if: steps.k.outputs.k_ok == '1'
+        with: { name: data-enc, path: enc/data.enc, retention-days: 3 }
+      - name: Smoke test
+        if: steps.k.outputs.k_ok == '1'
+        run: SMOKE=1 VARIANT=NG23 python $F/feat.py > logs/smoke.log 2>&1
+      - name: Save logs
+        if: always()
+        run: python .github/wake-alert/save.py prep logs/*.log
+
+  fit:
+    needs: prep
+    if: needs.prep.outputs.k_ok == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.prep.outputs.variants) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy
+      - name: Unpack private bundle
+        run: |
+          set -euo pipefail
+          tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
+          key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
+          echo "::add-mask::$key"; echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
+          mkdir -p work logs
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-alert/bundle.enc | tar xz -C work
+      - name: Restore official results cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-alert-k-v1-${{ github.run_id }}
+          restore-keys: |
+            wake-alert-k-v1-
+            wake-meet-k-v1-
+      - uses: actions/download-artifact@v4
+        with: { name: data-enc, path: enc }
+      - name: Fit
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in enc/data.enc | tar xz -C $F
+          if [ "${{ matrix.variant }}" = train ]; then
+            python $F/train_v4a.py > logs/fit_train.log 2>&1
+            mkdir -p $F/out_train && cp -r $F/v4a $F/ashi-marks-model.json $F/report_v4a.json $F/out_train/
+          else
+            VARIANT=${{ matrix.variant }} python $F/feat.py > logs/fit_${{ matrix.variant }}.log 2>&1
+          fi
+          mkdir -p $F/out_${{ matrix.variant }}; cp $F/marks_course.txt $F/out_${{ matrix.variant }}/ 2>/dev/null || true
+          tar cz -C $F out_${{ matrix.variant }} | openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -out enc/out_${{ matrix.variant }}.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.variant }}
+          path: enc/out_${{ matrix.variant }}.enc
+          retention-days: 7
+      - name: Save logs
+        if: always()
+        run: python .github/wake-alert/save.py fit-${{ matrix.variant }} logs/*.log $F/out_${{ matrix.variant }}/report.json $F/marks_course.txt
+
