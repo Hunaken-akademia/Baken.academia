@@ -30,39 +30,45 @@ export function RaceNavi({ league, horses, main }: { league: League; horses: Hor
 }
 
 // 買い方タブ：今の参考買い目を目的別に組み替え、同じ型のレースでの過去の成績と印を付ける。
-export function BetTabs({ league, horses, main, tickets, held }: { league: League; horses: Horse[]; main: number | null | undefined; tickets: Ticket[]; held: boolean }) {
+// summary：全券種の本線の一覧（参考買い目の要約）。同じ買い目を別の枠に出さず、「全券種」タブの中で見せる。
+export function BetTabs({ league, horses, main, tickets, held, summary }: { league: League; horses: Horse[]; main: number | null | undefined; tickets: Ticket[]; held: boolean; summary?: React.ReactNode }) {
   const type = raceType(league, horses, main);
   const built = useMemo(() => type ? buildBetTabs(league, tickets, type) : null, [league, tickets, type?.kind, type?.teppan]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [picked, setPicked] = useState<TabKey | null>(null);
-  if (held) return null;
-  if (!type || !built) return <section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-slate-700 bg-[#0c192a] p-3 text-xs text-slate-400">買い方タブ：全頭の単勝オッズがそろうと表示します。</section>;
+  const [picked, setPicked] = useState<TabKey | "all" | null>(null);
+  // 買い目が保留のとき・型を判定できないときは、要約だけをそのまま出す。
+  const alone = summary ? <div className="mt-3 rounded-xl border border-sky-300/30 bg-sky-300/[.05] p-3">{summary}</div> : null;
+  if (held) return alone;
+  if (!type || !built) return <>{alone}<section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-slate-700 bg-[#0c192a] p-3 text-xs text-slate-400">買い方タブ：全頭の単勝オッズがそろうと、目的別の買い方と過去の成績を表示します。</section></>;
+  const showAll = picked === "all" && !!summary;
   const active = built.tabs.find(t => t.key === (picked ?? built.recommended ?? "single")) ?? built.tabs[0];
   const period = statsPeriod(league), rows = tabStats(league, type.statKinds), all = allTabStats(league);
   return <section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-amber-300/30 bg-[#0c192a] p-3">
     <div className="flex items-baseline justify-between gap-2">
-      <h2 className="text-sm font-bold text-amber-100">買い方タブ</h2>
+      <h2 className="text-sm font-bold text-amber-100">参考買い目・買い方タブ</h2>
       <span className="text-[11px] text-slate-400">このレースは<b className="text-white">{type.teppan && league === "nar" ? "鉄板" : type.label}</b></span>
     </div>
     <div role="tablist" aria-label="買い方" className="mt-2 flex gap-1 overflow-x-auto pb-1" data-no-swipe>
-      {built.tabs.map(t => <button key={t.key} role="tab" type="button" aria-selected={active.key === t.key} onClick={() => setPicked(t.key)}
-        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm ${active.key === t.key ? "border-amber-300 bg-amber-300/15 font-bold text-amber-100" : "border-slate-700 text-slate-300"} ${t.skip ? "opacity-50" : ""}`}>
+      {built.tabs.map(t => <button key={t.key} role="tab" type="button" aria-selected={!showAll && active.key === t.key} onClick={() => setPicked(t.key)}
+        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm ${!showAll && active.key === t.key ? "border-amber-300 bg-amber-300/15 font-bold text-amber-100" : "border-slate-700 text-slate-300"} ${t.skip ? "opacity-50" : ""}`}>
         {t.key === built.recommended && <span className="mr-1 text-[10px] text-amber-300">おすすめ</span>}{t.label}{t.mark && <span className={`ml-1 ${markTone[t.mark]}`}>{t.mark}</span>}
       </button>)}
+      {summary && <button role="tab" type="button" data-testid="bet-tab-all" aria-selected={showAll} onClick={() => setPicked("all")}
+        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm ${showAll ? "border-sky-300 bg-sky-300/15 font-bold text-sky-100" : "border-slate-700 text-slate-300"}`}>全券種</button>}
     </div>
-    <div role="tabpanel" className="mt-2 rounded-lg border border-slate-800 bg-black/15 p-3" data-testid="bet-tab-panel">
+    {showAll ? <div role="tabpanel" className="mt-2 rounded-lg border border-slate-800 bg-black/15 p-3" data-testid="bet-tab-panel">{summary}</div> : <div role="tabpanel" className="mt-2 rounded-lg border border-slate-800 bg-black/15 p-3" data-testid="bet-tab-panel">
       <p className="text-xs text-slate-400">{active.detail}</p>
       {active.skip ? <p className="mt-2 text-sm text-slate-300">{active.skip}</p> : <>
         <p className="mt-2 text-xs text-slate-300">{active.type}・{active.selections.length}点</p>
         <p className="mt-1 font-mono text-sm leading-7 text-white">{compactSelections(active.selections).join(" / ")}</p>
       </>}
       {active.stat && <p className="mt-2 text-xs text-slate-300">同じ型のレースで 的中率 <b className="text-white">{active.stat.hitRate}%</b>・回収率 <b className={roiTone(active.stat.roi)}>{active.stat.roi}%</b><span className="text-slate-500">（{active.stat.races.toLocaleString()}R）</span></p>}
-    </div>
+    </div>}
     <details className="mt-2" data-testid="bet-tab-stats">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-amber-200">この型のレースで、タブの成績を比べる</summary>
       <table className="w-full text-xs">
         <thead><tr className="text-slate-400"><th className="py-1 text-left font-normal">買い方</th><th className="text-right font-normal">レース</th><th className="text-right font-normal">的中率</th><th className="text-right font-normal">回収率</th><th className="text-right font-normal">全レース</th></tr></thead>
         <tbody>{rows.map(r => { const t = built.tabs.find(x => x.key === r.key), a = all.find(x => x.key === r.key);
-          return <tr key={r.key} className={`border-t border-slate-800 ${r.key === active.key ? "bg-amber-300/10" : ""}`}>
+          return <tr key={r.key} className={`border-t border-slate-800 ${!showAll && r.key === active.key ? "bg-amber-300/10" : ""}`}>
             <td className="py-1.5">{r.label}{t?.mark && <span className={`ml-1 ${markTone[t.mark]}`}>{t.mark}</span>}{r.few && <span className="text-slate-500">†</span>}</td>
             <td className="text-right">{r.races.toLocaleString()}</td><td className="text-right">{r.hitRate}%</td><td className={`text-right ${roiTone(r.roi)}`}>{r.roi}%</td>
             <td className="text-right text-slate-400">{a ? `${a.roi}%` : "—"}</td>

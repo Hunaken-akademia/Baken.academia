@@ -49,6 +49,8 @@ import { PredictionDataStatus } from "@/components/prediction-data-status";
 import { OddsTrendPanel } from "@/components/odds-trend-panel";
 import { ReferenceResultsBoard } from "@/components/reference-results-board";
 import { RaceFinder } from "@/components/race-finder";
+import { Fold } from "@/components/fold";
+import { ReinMenu } from "@/components/rein-menu";
 import { BetTabs, MyPickCheck, RaceNavi } from "@/components/bet-tabs";
 import { GradedTrends } from "@/components/graded-trends";
 import { UpdateNotice } from "@/components/update-notice";
@@ -438,9 +440,8 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
             >
               <RefreshCw className={loading ? "animate-spin" : ""} />
             </Button>
-            <Badge className="border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
-              {free ? "無料版" : "会員版"}
-            </Badge>
+            {free && <Badge className="border-cyan-400/25 bg-cyan-400/10 text-cyan-300">無料版</Badge>}
+            <ReinMenu area={area} free={free} />
           </div>
         </header>
         {!free && <UpdateNotice />}
@@ -702,9 +703,12 @@ function VenueScreen({
           {day === "today" ? "本日" : "明日"}の{area.toUpperCase()}開催はありません
         </div>
       )}
-      {!showCalendar && !historicalDate && <FavoriteEntries league={area} day={day} onOpen={onOpenRace} />}
+      {/* 今日はお気に入りの出走も「これからの狙い目レース」の一覧に入る。明日はオッズが無いので、お気に入りだけ出す。 */}
+      {!showCalendar && !historicalDate && day === "tomorrow" && <FavoriteEntries league={area} day={day} onOpen={onOpenRace} />}
       {!showCalendar && !historicalDate && day === "today" && <RaceFinder league={area} onOpen={onOpenRace} />}
-      {!showCalendar && !historicalDate && day === "today" && <ReferenceResultsBoard league={area} onOpen={onOpenRace} />}
+      {!showCalendar && !historicalDate && day === "today" && <Fold id={`reference-results-${area}`} title="📊 本日のREIN参考買い目 的中結果" hint="発走前に保存した参考買い目を、確定結果と照合します" className="mt-5 [&>div>section]:mt-0 [&>div>section]:border-0">
+        <ReferenceResultsBoard league={area} onOpen={onOpenRace} />
+      </Fold>}
       {!showCalendar && <PerformanceDashboard league={area} />}
     </>
   );
@@ -1156,22 +1160,16 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           ))}
         </TabsList>
         <TabsContent value="prediction">
-        <div id="race-condition-matrix" className="min-w-0 scroll-mt-28">
-          <ConditionMatrix key={data.race.raceId} horses={data.horses} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
-        </div>
-
-          {!free && data.race.league !== "nar" && hasGradedRaceHistory(data.race) && <GradedTrends race={data.race} horses={data.horses} />}
-          {hasGradedRaceHistory(data.race) && <GradedRaceHistory race={data.race} onSimulate={(id,label)=>{setHistoricalScenario(old=>({id,label,version:(old?.version??0)+1}));changeAnalysisTab("formation");}} />}
-          <PopularityForecast key={data.race.raceId} horses={data.horses} race={data.race} rolesReady={rolesReady} finished={data.review?.isFinished ?? false} predictionSafe={patternPredictionSafe(data.prediction, data.race.startsAt, data.review?.isFinished ?? false)} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
+          {/* 結論（本命・対抗・穴と買い目）を先に、根拠の表はその下に置く。 */}
           <PickCards data={data} onHorse={onHorse}>
-            {free ? <FreeLocked className="mt-3" title="参考買い目（7券種・本線/対抗/穴）" text="REINの評価から作った単勝〜3連単の参考買い目は会員版で見られます。" /> : <TicketSummary data={data} onOpen={openTickets} />}
+            {free && <FreeLocked className="mt-3" title="参考買い目（7券種・本線/対抗/穴）" text="REINの評価から作った単勝〜3連単の参考買い目は会員版で見られます。" />}
             {free ? <FreeLocked className="mt-3" title="狙い目ナビ・買い方タブ・自分の予想チェック" text="レースの型の判定、目的別の買い方と過去の成績、選んだ馬の見落としチェックは会員版で使えます。" /> : <>
               <RaceNavi league={data.race.league === "nar" ? "nar" : "jra"} horses={data.horses} main={data.picks?.main?.number} />
-              <BetTabs league={data.race.league === "nar" ? "nar" : "jra"} horses={data.horses} main={data.picks?.main?.number} tickets={data.tickets} held={data.evaluation?.tickets === "held"} />
+              <BetTabs league={data.race.league === "nar" ? "nar" : "jra"} horses={data.horses} main={data.picks?.main?.number} tickets={data.tickets} held={data.evaluation?.tickets === "held"} summary={<TicketSummary data={data} onOpen={openTickets} bare />} />
               <MyPickCheck horses={data.horses} marks={{ main: data.picks?.main?.number, rival: data.picks?.rival?.number, longshot: data.picks?.longshot?.number }} scratched={(data.scratched ?? []).map(s => s.number)} />
             </>}
           </PickCards>
-        <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-3">
+        <div className="mb-5 mt-4 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-3">
           <RaceConfidenceCard confidence={data.confidence} nar={data.race.league === "nar"} reference={data.narReference} />
           <Card className="border-slate-700 bg-[#0c192a] text-white">
             <CardContent className="flex gap-3 p-4">
@@ -1200,6 +1198,15 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             </CardContent>
           </Card>
         </div>
+        <div id="race-condition-matrix" className="min-w-0 scroll-mt-28">
+          <ConditionMatrix key={data.race.raceId} horses={data.horses} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
+        </div>
+
+          {!free && data.race.league !== "nar" && hasGradedRaceHistory(data.race) && <GradedTrends race={data.race} horses={data.horses} />}
+          {hasGradedRaceHistory(data.race) && <Fold id="graded-history" defaultOpen title="重賞の過去傾向と展開" className="mb-5 [&>div>section]:mb-0 [&>div>section]:border-0"><GradedRaceHistory race={data.race} onSimulate={(id,label)=>{setHistoricalScenario(old=>({id,label,version:(old?.version??0)+1}));changeAnalysisTab("formation");}} /></Fold>}
+          <Fold id="popularity-forecast" title="今回の注目・人気パターン予測" hint="当日の傾向と過去の人気パターンの参考" className="mb-5 [&>div>section]:mb-0 [&>div>section]:border-0">
+            <PopularityForecast key={data.race.raceId} horses={data.horses} race={data.race} rolesReady={rolesReady} finished={data.review?.isFinished ?? false} predictionSafe={patternPredictionSafe(data.prediction, data.race.startsAt, data.review?.isFinished ?? false)} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
+          </Fold>
           <details className="my-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4">
             <summary className="cursor-pointer text-sm font-semibold">レース全体の分析・データ状況を見る</summary>
             <RaceIntelligence data={data} insights={insights} />
@@ -2831,13 +2838,13 @@ function ValueHorses({ data, onHorse }: { data: Analysis; onHorse: (horse: Horse
   );
 }
 
-function TicketSummary({ data, onOpen }: { data: Analysis; onOpen: () => void }) {
+function TicketSummary({ data, onOpen, bare = false }: { data: Analysis; onOpen: () => void; bare?: boolean }) {
   const held = data.evaluation?.tickets === "held";
   const lines = data.tickets
     .map((ticket) => ({ type: ticket.type, tier: ticket.tiers.find((tier) => tier.group === "本線" && tier.selections.length) }))
     .filter((line): line is { type: string; tier: Ticket["tiers"][number] } => !!line.tier);
   return (
-    <section aria-label="参考買い目の要約" data-testid="ticket-summary" className="mt-3 rounded-xl border border-sky-300/30 bg-sky-300/[.05] p-3">
+    <section aria-label="参考買い目の要約" data-testid="ticket-summary" className={bare ? "" : "mt-3 rounded-xl border border-sky-300/30 bg-sky-300/[.05] p-3"}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-sky-100">参考買い目（本線）</h2>
         {!held && lines.length > 0 && <span className="text-[11px] text-slate-400">{lines.length}券種</span>}

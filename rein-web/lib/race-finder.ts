@@ -72,6 +72,8 @@ export type FinderRow = {
   result: { payout: number; selection: string; popularity: number | null } | null; verified: boolean;
   // 狙い目ナビの鉄板（固めで、REIN の本命が1番人気と同じ。地方だけ、lib/bet-tabs.ts）。
   teppan?: boolean; favoriteFinish?: number | null;
+  // 妙味馬（picks.valueHorses）の頭数。一覧の札に使う。
+  value?: number;
 };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 
@@ -92,6 +94,7 @@ export function finderRow(raceId: string, league: League, venue: string, payload
     favorite: favorite ? { name: String(favorite.name ?? ""), odds: favorite.odds as number } : null,
     oddsAt: race.dataTimes?.odds ?? prediction.generatedAt ?? null,
     result: payload.review?.isFinished ? trifectaResult(payload.review.payouts) : null, verified,
+    value: payload.picks?.status === "ready" && Array.isArray(payload.picks?.valueHorses) ? payload.picks.valueHorses.length : 0,
     teppan, favoriteFinish: payload.review?.isFinished && Number.isFinite(Number(finish?.finish)) ? Number(finish.finish) : null,
   };
 }
