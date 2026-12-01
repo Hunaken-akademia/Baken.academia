@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import { jockeyKey, type FavoriteJockey, type FavoriteMatch, type League } from "@/lib/favorites";
+import { JOCKEY_MEMO_LIMIT, jockeyKey, type FavoriteJockey, type FavoriteMatch, type League } from "@/lib/favorites";
 import { useFreeMode } from "@/components/free-mode";
 
 type Saved = { jockeys: FavoriteJockey[]; horses: Array<{ horseId: string; name: string }> };
@@ -48,7 +48,21 @@ export function useFavorites(league: League) {
       setStatus(error instanceof Error ? error.message : "保存できませんでした");
     }
   }, [league]);
+  const saveMemo = useCallback(async (key: string, memo: string) => {
+    setStatus("保存中…");
+    try {
+      const value = await readJson<Saved>(await fetch(base(league), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "memo", key, memo }), cache: "no-store" }));
+      shared.set(league, { value, at: Date.now() });
+      listeners.forEach((listener) => listener());
+      setStatus("メモを保存しました");
+      return true;
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "保存できませんでした");
+      return false;
+    }
+  }, [league]);
   return {
+    saveMemo,
     ready: !!saved,
     status,
     jockeys: saved?.jockeys ?? [],
@@ -82,8 +96,29 @@ export function FavoriteJockeyPicker({ league, horses }: { league: League; horse
           );
         })}
       </div>
+      {riders.filter((rider) => favorites.isJockey(rider.jockeyId)).map((rider) => (
+        <JockeyMemo key={rider.key} name={rider.name} memo={favorites.jockeys.find((jockey) => jockey.key === rider.key)?.memo ?? ""} onSave={(memo) => favorites.saveMemo(rider.key, memo)} />
+      ))}
       {favorites.status && <p role="status" className="mt-2 text-xs text-slate-400">{favorites.status}</p>}
     </section>
+  );
+}
+
+// お気に入り騎手のメモ（本人だけ）。1行目は「これからの狙い目レース」のお気に入りの行にも出る。
+function JockeyMemo({ name, memo, onSave }: { name: string; memo: string; onSave: (memo: string) => Promise<boolean> }) {
+  const [text, setText] = useState(memo), [saving, setSaving] = useState(false);
+  useEffect(() => { setText(memo); }, [memo]);
+  return (
+    <details data-testid="jockey-memo" className="mt-2 rounded-xl border border-slate-700 bg-black/15 px-3" data-no-swipe>
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-200">📝 {name}のメモ{memo && <span className="min-w-0 flex-1 truncate text-xs text-slate-400">{memo.split("\n")[0]}</span>}</summary>
+      <textarea aria-label={`${name}のメモ`} value={text} maxLength={JOCKEY_MEMO_LIMIT} rows={3} onChange={(event) => setText(event.target.value)} placeholder="得意な条件、気づいたことなど（自分だけが見られます）"
+        className="w-full rounded-lg border border-slate-600 bg-[#07111f] p-2 text-base text-white" />
+      <div className="mb-3 mt-1 flex items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-500">{text.length}/{JOCKEY_MEMO_LIMIT}文字</span>
+        <button type="button" disabled={saving || text.trim() === memo} onClick={async () => { setSaving(true); await onSave(text); setSaving(false); }}
+          className="min-h-11 rounded-lg bg-amber-300 px-4 text-sm font-bold text-[#07111f] disabled:opacity-40">{saving ? "保存中…" : "保存"}</button>
+      </div>
+    </details>
   );
 }
 
@@ -119,6 +154,7 @@ export function FavoriteEntries({ league, day, onOpen }: { league: League; day: 
                       {item.number} {item.horse}<span className="text-slate-500">（{item.jockey || "騎手未定"}）</span>
                       {item.reasons.includes("horse") && <span className="ml-1 rounded bg-amber-300/15 px-1 text-[10px] text-amber-200">注目馬</span>}
                       {item.reasons.includes("jockey") && <span className="ml-1 rounded bg-cyan-300/15 px-1 text-[10px] text-cyan-200">騎手</span>}
+                      {item.memo && <span className="ml-1 text-[11px] text-slate-400">📝 {item.memo}</span>}
                     </span>
                   ))}
                 </span>
