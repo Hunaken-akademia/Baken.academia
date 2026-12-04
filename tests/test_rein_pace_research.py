@@ -1,0 +1,58 @@
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import rein_pace_research as pace
+
+
+def synthetic(races=900, field=10, seed=3):
+    rng = np.random.default_rng(seed)
+    speed = {f"h{i}": rng.uniform(0, 1) for i in range(120)}  # low = front-runner
+    rows = []
+    for n in range(races):
+        date = pd.Timestamp("2021-01-02") + pd.Timedelta(days=n * 2)
+        horses = rng.choice(list(speed), field, replace=False)
+        order = sorted(horses, key=lambda h: speed[h] + rng.normal(0, 0.15))
+        front = sum(speed[h] < 0.2 for h in horses)
+        early = 36.0 - 0.5 * front + rng.normal(0, 0.3)  # more front-runners -> faster early laps
+        laps = [early / 3] * 3 + [12.5, 12.4] + [12.0 + 0.1 * front] * 3
+        finish = list(rng.permutation(field) + 1)
+        for i, h in enumerate(order):
+            rows.append({"race_id": f"r{n:04d}", "race_date": date.date().isoformat(), "racecourse": "東京", "surface": "ダート", "distance_m": 1600,
+                         "course_detail": "ダート・左", "going": "良", "race_class": "1勝クラス", "horse_id": h, "horse_number": i + 1, "gate": (i % 8) + 1,
+                         "finish_position": int(finish[i]), "finish_status": str(finish[i]), "corner_positions": json.dumps([str(i + 1), str(i + 1)]),
+                         "lap_times": json.dumps(laps)})
+    return pd.DataFrame(rows)
+
+
+def test_labels_use_training_quartiles_and_inputs_are_pre_race(monkeypatch):
+    monkeypatch.setattr(pace, "MIN_COURSE", 20)
+    x = synthetic()
+    races = pace.add_past_pace(x, pace.race_table(x))
+    assert len(races) == 900 and races.iloc[0].known_share == 0  # the first race has no history
+    train, test = pace.label(races[races.year < 2025], races[races.year == 2025])
+    assert 0.2 < train.fast.mean() < 0.32 and 0.2 < train.slow.mean() < 0.32
+    assert ((train.fast + train.slow + train.steady) == 1).all()
+    # Changing a test-year race must not move the cut-offs it is judged against.
+    changed = races.copy()
+    changed.loc[changed.year == 2025, "early"] -= 5
+    _, moved = pace.label(changed[changed.year < 2025], changed[changed.year == 2025])
+    assert (moved.early_q25 == test.early_q25).all() and moved.fast.mean() == 1
+
+
+def test_predictable_event_is_found_and_scored(monkeypatch):
+    monkeypatch.setattr(pace, "MIN_COURSE", 20)
+    monkeypatch.setattr(pace, "TEST_YEARS", [2025])
+    x = synthetic()
+    races = pace.add_past_pace(x, pace.race_table(x))
+    races = races[races.field >= pace.MIN_FIELD].copy()
+    races["course_code"] = 0
+    train, test = pace.label(races[races.year < 2025], races[races.year == 2025])
+    p = pace.fit_predict(train.dropna(subset=["fast"]), test, "fast")
+    s = pace.score(test.fast.to_numpy(), p, float(train.fast.mean()))
+    assert s["auc"] > 0.65 and s["brier_skill"] > 0 and len(s["fifths"]) == 5
+    assert "使え" in pace.summary({"races": 1, "from": "a", "to": "b", "events": {"fast": {"label": "x", "usable": True, "years": {"2025": s}}}})
