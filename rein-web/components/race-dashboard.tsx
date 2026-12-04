@@ -258,7 +258,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
       if (!response.ok || !result.race) throw new Error(result.error || "レース情報を取得できませんでした");
       const stale = response.headers.get("x-rein-stale") === "1";
       setRefreshing(stale); setError(""); setFailedRace(null);
-      if (stale && !background) staleRetry.current = setTimeout(() => void analyze(race, true), 25_000);
+      if (stale && attempt < 4) staleRetry.current = setTimeout(() => void analyze(race, true, attempt + 1), 25_000);
       visitCache.current.delete(key);
       visitCache.current.set(key, result);
       if (visitCache.current.size > 48) visitCache.current.delete(visitCache.current.keys().next().value!);
