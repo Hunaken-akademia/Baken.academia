@@ -11,15 +11,26 @@ export const PACE_SCENARIOS = [
 export type PaceScenarioId=typeof PACE_SCENARIOS[number]['id'];
 export type ScenarioHorse=MapHorse & {popularity:number;firstProbability?:number;secondProbability?:number;thirdProbability?:number};
 const styles=["逃げ","先行","好位","差し","追込"];
+// 中央 2023〜2026年の平地レースを、実際のラップでハイ（前半が速い）・スロー（前半が遅い）に分け、近走の序盤の位置ごとに
+// 「3着内率 − 人気と頭数から見込まれる3着内率」を出したもの。4年とも同じ向きだった数字だけ文にしている（run 47430406916）。
+export const PACE_STYLE_FACTS={
+ slowFront:"中央の過去レースでは、スローのとき前めの馬は人気の見込みより3着内が約3ポイント多い。",
+ slowBack:"中央の過去レースでは、スローのとき後ろの馬は人気の見込みより3着内が約3ポイント少ない。",
+ fastFront:"中央の過去レースでは、ハイペースのとき前めの馬は人気の見込みより3着内が約2.5ポイント少ない。",
+ fastMiddle:"中央の過去レースでは、ハイペースのとき中団の馬は人気の見込みより3着内が約1.5ポイント多い。",
+ fastBack:"中央の過去レースでは、ハイペースでもいちばん後ろの馬は人気なみだった。",
+} as const;
 export function positionEvidence(horse:MapHorse){const sequences=horseSequences(horse);return {sequences,samples:sequences.length,early:sequences.length?sequences.reduce((s,v,i)=>s+v[0]*(5-i),0)/sequences.reduce((s,_,i)=>s+5-i,0):null,leads:sequences.filter(v=>v[0]===1).length,advances:sequences.filter(v=>v.at(-1)!<v[0]).length};}
 export function escapeCandidates(horses:ScenarioHorse[]){return horses.filter(h=>h.style==="逃げ"||(positionEvidence(h).early??Infinity)<=3).sort((a,b)=>(positionEvidence(a).early??Infinity)-(positionEvidence(b).early??Infinity)||a.number-b.number);}
 export function scenarioView(horses:ScenarioHorse[],id:PaceScenarioId,leaders:number[]){
  const chosen=new Set(leaders.filter(n=>horses.some(h=>h.number===n))),scenario=PACE_SCENARIOS.find(s=>s.id===id)??PACE_SCENARIOS[0];
  const rows=horses.map(horse=>{const evidence=positionEvidence(horse),front=horse.style==="逃げ"||horse.style==="先行",middle=horse.style==="好位",back=horse.style==="差し"||horse.style==="追込",known=styles.includes(horse.style),lead=chosen.has(horse.number);
  let fit: "追い風"|"注意"|"中立"|"未判定"=known?"中立":"未判定",reason="脚質の有利・不利を強く置かない条件。";
- if(id==="lone"){fit=lead||front?"追い風":back?"注意":known?"中立":"未判定";reason=lead?"単騎なら競り合いの負担が少ない。":front?"落ち着く流れなら前の位置を生かす余地。":back?"前が止まりにくい条件では差し届かない可能性。":"好位を確保できるか確認。";}
+ if(id==="lone"){fit=lead||front?"追い風":back?"注意":known?"中立":"未判定";reason=lead?"単騎なら競り合いの負担が少ない。":front?`落ち着く流れなら前の位置を生かす余地。${PACE_STYLE_FACTS.slowFront}`:back?`前が止まりにくい条件では差し届かない可能性。${PACE_STYLE_FACTS.slowBack}`:"好位を確保できるか確認。";}
  if(id==="steady"){fit=front||middle?"追い風":known?"中立":"未判定";reason=front||middle?"争いが長引かなければ前・好位の位置を生かす余地。":"差しが届くかは後半の流れ次第。";}
- if(id==="duel"||id==="closers"){fit=lead||front?"注意":back?"追い風":known?"中立":"未判定";reason=lead||front?"前が消耗する条件では粘り込みに注意。":back?"差し込む余地。末脚の実績は別途確認。":"先行勢からの距離と仕掛けを確認。";}
+ if(id==="closers"){fit=lead||front?"注意":back?"追い風":known?"中立":"未判定";reason=lead||front?"前が消耗する条件では粘り込みに注意。":back?"差し込む余地。末脚の実績は別途確認。":"先行勢からの距離と仕掛けを確認。";}
+ // 激化（ハイ）は過去の実績に合わせる：前は人気より来ない、中団は少し来る、後方一気は人気なみ（docs/validation/pace-horse-20261205.md）。
+ if(id==="duel"){const rear=horse.style==="追込";fit=lead||front?"注意":rear?"中立":middle||back?"追い風":known?"中立":"未判定";reason=lead||front?`前が消耗する条件では粘り込みに注意。${PACE_STYLE_FACTS.fastFront}`:rear?`後方一気は届くとは限らない。${PACE_STYLE_FACTS.fastBack}`:middle||back?`前が苦しくなれば中団から差し込む余地。${PACE_STYLE_FACTS.fastMiddle}`:"先行勢からの距離と仕掛けを確認。";}
  if(id==="sustain"){fit=evidence.samples?evidence.advances>=Math.ceil(evidence.samples/2)?"追い風":"中立":"未判定";reason=evidence.samples?`近${evidence.samples}走中${evidence.advances}走で最初から最後の通過点へ位置を上げた。`:"進出傾向の通過順がない。";}
  if(!known&&id!=="sustain"&&!lead)reason="脚質データ不足のため相性は未判定。";
  const style=styles.indexOf(horse.style),base=evidence.early??(style>=0?1+style*Math.max(1,(horses.length-1)/4):null),start=lead?1+[...chosen].indexOf(horse.number)*0.5:base;
