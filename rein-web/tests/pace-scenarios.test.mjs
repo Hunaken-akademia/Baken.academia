@@ -41,3 +41,11 @@ test('six-column comparison uses reproducible per-scenario leaders and actual po
  const noFront=h.map(h=>({...h,style:'差し',mapPositions:['8-8-8-7']}));
  assert.deepEqual(scenarioComparison(noFront,[],true)[3].ranking,[]);
 });
+test('激化（ハイ）では前が注意・中団が追い風・追込は中立。理由に過去の数字を添える',()=>{
+ const field=[{number:1,name:'a',style:'逃げ',popularity:1},{number:2,name:'b',style:'好位',popularity:2},{number:3,name:'c',style:'差し',popularity:3},{number:4,name:'d',style:'追込',popularity:4}];
+ const fast=scenarioView(field,'duel',[1]),slow=scenarioView(field,'lone',[1]),closers=scenarioView(field,'closers',[1]);
+ assert.deepEqual(fast.rows.map(r=>r.fit),['注意','追い風','追い風','中立']);
+ assert.ok(fast.rows[3].reason.includes('人気なみ'));assert.ok(fast.rows[1].reason.includes('1.5ポイント'));
+ assert.deepEqual(slow.rows.map(r=>r.fit),['追い風','中立','注意','注意']);assert.ok(slow.rows[3].reason.includes('3ポイント少ない'));
+ assert.deepEqual(closers.rows.map(r=>r.fit),['注意','中立','追い風','追い風']);
+});
