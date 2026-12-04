@@ -57,10 +57,14 @@ EVENTS = {
     "steady": "逃げ争い控えめ（序盤が平均的）",
     "fast": "逃げ争い激化（序盤が速い）",
     "sustain": "早めに動く展開（中盤が速い）",
+    "slow_rel": "スロー（前半が後半より遅い＝後傾）",
+    "steady_rel": "平均ペース（前半と後半が同じくらい）",
+    "fast_rel": "ハイ（前半が後半より速い＝前傾）",
     "closers": "差しが届く展開（3着内に後方から2頭以上）",
     "front": "参考：前残り（3着内に前から2頭以上）",
 }
 CLASSES = ["新馬", "未勝利", "1勝", "2勝", "3勝", "オープン"]
+CONTEXT = ["field", "distance", "dirt", "wet", "class_level", "month", "course_code"]  # race conditions only, no horse information
 FEATURES = [
     "field", "distance", "dirt", "wet", "class_level", "month", "course_code",
     "known_share", "leaders", "front_runners", "early_min", "early_second", "early_gap",
@@ -141,7 +145,7 @@ def choose_sections(races: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
                           "total": "勝ち時計と上がり（序盤＝勝ち時計−上がり3F、中盤＝上がり4F−上がり3F）",
                           "derived": "各馬の走破時計と上がり3Fから出した「残り600m地点を先頭が通過した時計」（前半全体の速さ。中盤は測れない）"}[source]
     races = races.copy()
-    races["early"], races["middle"] = races[f"early_{source}"], races[f"middle_{source}"]
+    races["early"], races["middle"], races["balance"] = races[f"early_{source}"], races[f"middle_{source}"], races[f"balance_{source}"]
     return races, coverage
 
 
@@ -189,13 +193,19 @@ def race_table(x: pd.DataFrame) -> pd.DataFrame:
         ok = valid_laps(laps, distance)
         row["early_laps"] = round(sum(laps[:3]), 2) if ok else np.nan
         row["middle_laps"] = round(sum(laps[3:-3]) / len(laps[3:-3]), 3) if ok and len(laps) > 6 else np.nan
+        # Pace balance: first three laps minus last three laps (seconds). Negative = front-loaded race.
+        row["balance_laps"] = round(sum(laps[:3]) - sum(laps[-3:]), 2) if ok and len(laps) >= 6 else np.nan
         # Fallback when furlong laps were not saved: the race's own last 3F/4F and the winner's time.
         winner = race[race.finish_position == 1]
         total = seconds(winner.iloc[0].finish_time) if len(winner) else np.nan
         last3, last4 = number(first.get("race_last_3f")), number(first.get("race_last_4f"))
+        row["balance_total"] = np.nan
         row["early_total"] = round(total - last3, 2) if total == total and last3 == last3 and distance > 600 and 20 < last3 < 60 and total > last3 else np.nan
         row["middle_total"] = round(last4 - last3, 2) if last3 == last3 and last4 == last4 and distance >= 1000 and 9 < last4 - last3 < 20 else np.nan
         row["early_derived"], row["middle_derived"] = derived_front(race, distance), np.nan
+        # Same idea without laps: the leader's pace to the 600 m point, per 600 m, minus the race's last 600 m.
+        front = row["early_derived"]
+        row["balance_derived"] = round(front / (distance - 600) * 600 - (total - front), 2) if front == front and total == total and 30 < total - front < 50 else np.nan
         top3 = race[race.finish_position.isin([1, 2, 3])]
         last = [s[-1] / field for s in top3.seq if s and 1 <= s[-1] <= field]
         row["closers"] = float(sum(v > 0.5 for v in last) >= 2) if len(last) == 3 else np.nan
@@ -262,7 +272,11 @@ def label(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.Dat
         return q[g.size() >= MIN_COURSE]
     out = []
     for frame in (train, test):
-        f = frame.join(cuts("early"), on=["course", "wet"]).join(cuts("middle"), on=["course", "wet"])
+        f = frame.join(cuts("early"), on=["course", "wet"]).join(cuts("middle"), on=["course", "wet"]).join(cuts("balance"), on=["course", "wet"])
+        have_bal = f.balance.notna() & f.balance_q25.notna()
+        f["slow_rel"] = np.where(have_bal, (f.balance >= f.balance_q75).astype(float), np.nan)
+        f["fast_rel"] = np.where(have_bal, (f.balance <= f.balance_q25).astype(float), np.nan)
+        f["steady_rel"] = np.where(have_bal, ((f.balance > f.balance_q25) & (f.balance < f.balance_q75)).astype(float), np.nan)
         have = f.early.notna() & f.early_q25.notna()
         f["slow"] = np.where(have, (f.early >= f.early_q75).astype(float), np.nan)
         f["fast"] = np.where(have, (f.early <= f.early_q25).astype(float), np.nan)
@@ -385,11 +399,12 @@ def score(y: np.ndarray, p: np.ndarray, base: float) -> dict:
             "max_calibration_gap": float(max(abs(f["predicted"] - f["actual"]) for f in fifths))}
 
 
-def fit_predict(train: pd.DataFrame, test: pd.DataFrame, event: str) -> np.ndarray:
+def fit_predict(train: pd.DataFrame, test: pd.DataFrame, event: str, features: list[str] | None = None) -> np.ndarray:
+    features = features or FEATURES
     model = lgb.LGBMClassifier(n_estimators=300, learning_rate=0.03, num_leaves=15, min_child_samples=80, subsample=0.8, subsample_freq=1,
                                colsample_bytree=0.8, reg_lambda=5.0, random_state=7, verbose=-1, n_jobs=2)
-    model.fit(train[FEATURES], train[event].astype(int), categorical_feature=["course_code"])
-    return model.predict_proba(test[FEATURES])[:, 1]
+    model.fit(train[features], train[event].astype(int), categorical_feature=["course_code"])
+    return model.predict_proba(test[features])[:, 1]
 
 
 def evaluate(races: pd.DataFrame) -> dict:
@@ -404,6 +419,8 @@ def evaluate(races: pd.DataFrame) -> dict:
             if len(tr) < MIN_TRAIN or len(te) < MIN_TEST or tr[event].nunique() < 2:
                 continue
             per_event[event][str(year)] = score(te[event].to_numpy(), fit_predict(tr, te, event), float(tr[event].mean()))
+            # How much of that comes from race conditions alone (class, course, field size), without any horse information?
+            per_event[event][str(year)]["context_brier_skill"] = score(te[event].to_numpy(), fit_predict(tr, te, event, CONTEXT), float(tr[event].mean()))["brier_skill"]
     for event, years in per_event.items():
         usable = bool(years) and len(years) == len(TEST_YEARS) and all(v["brier_skill"] > 0 and v["lift"] >= 1.5 and v["max_calibration_gap"] <= 0.08 for v in years.values())
         result["events"][event] = {"label": EVENTS[event], "usable": usable, "years": years}
@@ -415,11 +432,11 @@ def summary(result: dict) -> str:
              f"対象：中央の平地 {result['races']:,}レース（{result['from']}〜{result['to']}、{MIN_FIELD}頭以上）。各年の予測は、その年より前のレースだけで作ったもの。", "",
              f"ペースの測り方：{result.get('sections', {}).get('source', '—')}。ラップあり {result.get('sections', {}).get('laps', 0)*100:.0f}%、勝ち時計と上がりあり {result.get('sections', {}).get('fallback', 0)*100:.0f}%、各馬の時計から算出 {result.get('sections', {}).get('derived', 0)*100:.0f}%。", "",
              "判定：全年で、Brier改善がプラス、「高いと予想した上位2割」の発生率が「低いと予想した下位2割」の1.5倍以上、5段階どこでも予想と実際の差が8pt以内なら「使える」。", "",
-             "| 展開 | 判定 | 年 | レース数 | 実際の発生率 | Brier改善 | AUC | 下位2割→上位2割（予想％→実際％） | 予想と実際の最大差 |", "|---|---|---|---|---|---|---|---|---|"]
+             "| 展開 | 判定 | 年 | レース数 | 実際の発生率 | Brier改善 | うちレース条件だけで出る分 | AUC | 下位2割→上位2割（予想％→実際％） | 予想と実際の最大差 |", "|---|---|---|---|---|---|---|---|---|---|"]
     for event, info in result["events"].items():
         for year, v in info["years"].items():
             lo, hi = v["fifths"][0], v["fifths"][-1]
-            lines.append(f"| {info['label']} | {'使える' if info['usable'] else '使えない'} | {year} | {v['races']:,} | {v['actual_rate']*100:.1f}% | {v['brier_skill']*100:+.2f}% | {v['auc']:.3f} | "
+            lines.append(f"| {info['label']} | {'使える' if info['usable'] else '使えない'} | {year} | {v['races']:,} | {v['actual_rate']*100:.1f}% | {v['brier_skill']*100:+.2f}% | {('%+.2f%%' % (v['context_brier_skill']*100)) if 'context_brier_skill' in v else '—'} | {v['auc']:.3f} | "
                          f"{lo['predicted']*100:.0f}%→{lo['actual']*100:.0f}% ／ {hi['predicted']*100:.0f}%→{hi['actual']*100:.0f}% | {v['max_calibration_gap']*100:.1f}pt |")
     lines += ["", "## 5段階の当たり具合（予想％→実際％）", ""]
     for event, info in result["events"].items():
