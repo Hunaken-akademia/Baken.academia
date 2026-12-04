@@ -83,3 +83,22 @@ def test_simple_inputs_match_what_the_app_can_rebuild(monkeypatch):
     result = pace.evaluate_simple(races, pace.simple_table(x))
     assert set(result) == {"closers", "front"} and set(result["front"]["weights"]) == set(pace.SIMPLE)
     pace.diagnostics(x)
+
+
+def test_derived_front_is_the_leaders_time_to_the_last_600m():
+    race = pd.DataFrame({"finish_position": [1, 2, 3, 4], "finish_time": ["1:36.0", "1:36.2", "1:36.5", "1:37.0"], "avg_1f": [35.0, 36.5, 34.0, 37.5]})
+    assert pace.derived_front(race, 1600) == 59.5  # 4着馬: 97.0 - 37.5
+    assert np.isnan(pace.derived_front(race, 800))
+    assert np.isnan(pace.derived_front(race.assign(avg_1f=[None, None, None, 36.0]), 1600))
+
+
+def test_merge_laps_fills_missing_laps(tmp_path):
+    import gzip
+    x = synthetic(races=3).assign(lap_times="[]", race_last_3f=None, race_last_4f=None)
+    path = tmp_path / "laps.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        handle.write(json.dumps({"race_id": "r0001", "lap_times": [12.0] * 8, "race_last_3f": 36.0, "race_last_4f": 48.0}) + "\n")
+    merged = pace.merge_laps(x, path)
+    assert set(merged[merged.race_id == "r0001"].lap_times) == {json.dumps([12.0] * 8)}
+    assert set(merged[merged.race_id == "r0000"].lap_times) == {"[]"}
+    assert set(merged[merged.race_id == "r0001"].race_last_3f) == {36.0}

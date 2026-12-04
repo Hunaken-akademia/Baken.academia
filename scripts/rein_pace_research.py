@@ -46,6 +46,7 @@ import pandas as pd
 
 OUT = Path(os.environ.get("REIN_PACE_OUTPUT", "reports/rein-pace-research"))
 HISTORY = Path(os.environ.get("REIN_HISTORY_PATH", "data/raw/jra/races-2019-2026.parquet"))
+LAPS = Path(os.environ.get("REIN_LAPS_PATH", "data/raw/jra/laps-2019-2026.jsonl.gz"))
 TEST_YEARS = [int(y) for y in os.environ.get("REIN_PACE_TEST_YEARS", "2023,2024,2025,2026").split(",")]
 MIN_COURSE = int(os.environ.get("REIN_PACE_MIN_COURSE", "40"))
 MIN_FIELD = 8
@@ -103,11 +104,42 @@ def seconds(value) -> float:
         return float("nan")
 
 
+def derived_front(race: pd.DataFrame, distance: int) -> float:
+    """Seconds the leader took to reach the point 600 m from the finish.
+
+    Each finisher's own time minus its own last-3F time is when that horse passed that point; the
+    smallest is the leader's. The history column `avg_1f` holds the horse's last-3F seconds.
+    """
+    if distance <= 800 or "avg_1f" not in race.columns:
+        return float("nan")
+    passed = [t - f for t, f in ((seconds(r.finish_time), number(r.avg_1f)) for r in race.itertuples() if r.finish_position == r.finish_position)
+              if t == t and f == f and 28 <= f <= 50 and t > f]
+    return round(min(passed), 2) if len(passed) >= max(3, len(race) // 2) else float("nan")
+
+
+def merge_laps(x: pd.DataFrame, path: Path) -> pd.DataFrame:
+    """Fill lap_times / race_last_3f / race_last_4f from a re-collected laps file (one JSON object per line)."""
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        rows = [json.loads(line) for line in handle if line.strip()]
+    laps = {r["race_id"]: r for r in rows if r.get("lap_times")}
+    x = x.copy()
+    ids = x.race_id.astype(str)
+    x["lap_times"] = [json.dumps(laps[i]["lap_times"]) if i in laps else v for i, v in zip(ids, x.lap_times)]
+    for col in ("race_last_3f", "race_last_4f"):
+        x[col] = [laps[i].get(col) if i in laps else v for i, v in zip(ids, x[col])]
+    print(f"laps file: {len(laps):,} races with laps, matched {ids.isin(set(laps)).groupby(ids).first().mean():.3f} of history races")
+    return x
+
+
 def choose_sections(races: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Use furlong laps when most races have them, otherwise the winner-time/last-3F fallback."""
-    coverage = {"races": int(len(races)), "laps": float(races.early_laps.notna().mean()), "fallback": float(races.early_total.notna().mean())}
-    source = "laps" if coverage["laps"] >= 0.8 else "total"
-    coverage["source"] = "ハロンごとのラップ（序盤＝最初の3ハロン、中盤＝その後〜残り3ハロンまで）" if source == "laps" else "勝ち時計と上がり（序盤＝勝ち時計−上がり3F、中盤＝上がり4F−上がり3F）"
+    coverage = {"races": int(len(races)), "laps": float(races.early_laps.notna().mean()), "fallback": float(races.early_total.notna().mean()),
+                "derived": float(races.early_derived.notna().mean())}
+    source = "laps" if coverage["laps"] >= 0.8 else "total" if coverage["fallback"] >= 0.8 else "derived"
+    coverage["source"] = {"laps": "ハロンごとのラップ（序盤＝最初の3ハロン、中盤＝その後〜残り3ハロンまで）",
+                          "total": "勝ち時計と上がり（序盤＝勝ち時計−上がり3F、中盤＝上がり4F−上がり3F）",
+                          "derived": "各馬の走破時計と上がり3Fから出した「残り600m地点を先頭が通過した時計」（前半全体の速さ。中盤は測れない）"}[source]
     races = races.copy()
     races["early"], races["middle"] = races[f"early_{source}"], races[f"middle_{source}"]
     return races, coverage
@@ -163,6 +195,7 @@ def race_table(x: pd.DataFrame) -> pd.DataFrame:
         last3, last4 = number(first.get("race_last_3f")), number(first.get("race_last_4f"))
         row["early_total"] = round(total - last3, 2) if total == total and last3 == last3 and distance > 600 and 20 < last3 < 60 and total > last3 else np.nan
         row["middle_total"] = round(last4 - last3, 2) if last3 == last3 and last4 == last4 and distance >= 1000 and 9 < last4 - last3 < 20 else np.nan
+        row["early_derived"], row["middle_derived"] = derived_front(race, distance), np.nan
         top3 = race[race.finish_position.isin([1, 2, 3])]
         last = [s[-1] / field for s in top3.seq if s and 1 <= s[-1] <= field]
         row["closers"] = float(sum(v > 0.5 for v in last) >= 2) if len(last) == 3 else np.nan
@@ -380,7 +413,7 @@ def evaluate(races: pd.DataFrame) -> dict:
 def summary(result: dict) -> str:
     lines = ["# REIN 展開の％ 検証（中央・ラップあり）", "",
              f"対象：中央の平地 {result['races']:,}レース（{result['from']}〜{result['to']}、{MIN_FIELD}頭以上）。各年の予測は、その年より前のレースだけで作ったもの。", "",
-             f"ペースの測り方：{result.get('sections', {}).get('source', '—')}。ラップあり {result.get('sections', {}).get('laps', 0)*100:.0f}%、勝ち時計と上がりあり {result.get('sections', {}).get('fallback', 0)*100:.0f}%。", "",
+             f"ペースの測り方：{result.get('sections', {}).get('source', '—')}。ラップあり {result.get('sections', {}).get('laps', 0)*100:.0f}%、勝ち時計と上がりあり {result.get('sections', {}).get('fallback', 0)*100:.0f}%、各馬の時計から算出 {result.get('sections', {}).get('derived', 0)*100:.0f}%。", "",
              "判定：全年で、Brier改善がプラス、「高いと予想した上位2割」の発生率が「低いと予想した下位2割」の1.5倍以上、5段階どこでも予想と実際の差が8pt以内なら「使える」。", "",
              "| 展開 | 判定 | 年 | レース数 | 実際の発生率 | Brier改善 | AUC | 下位2割→上位2割（予想％→実際％） | 予想と実際の最大差 |", "|---|---|---|---|---|---|---|---|---|"]
     for event, info in result["events"].items():
@@ -398,9 +431,11 @@ def summary(result: dict) -> str:
 def main() -> None:
     x = pd.read_parquet(HISTORY)
     print("columns:", sorted(x.columns))
+    if LAPS.is_file():
+        x = merge_laps(x, LAPS)
     races, coverage = choose_sections(race_table(x))
     print("coverage:", json.dumps(coverage, ensure_ascii=False))
-    print(races.groupby("year")[["early_laps", "early_total", "closers"]].agg(lambda v: round(float(v.notna().mean()), 3)).to_string())
+    print(races.groupby("year")[["early_laps", "early_total", "early_derived", "closers"]].agg(lambda v: round(float(v.notna().mean()), 3)).to_string())
     races = add_past_pace(x, races)
     diagnostics(x)
     result = evaluate(races)
