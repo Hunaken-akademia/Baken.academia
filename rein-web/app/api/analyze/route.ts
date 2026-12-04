@@ -272,6 +272,13 @@ export async function GET(request: NextRequest) {
     if (failure) return new NextResponse(failure.body, { status: failure.status, headers: { ...failureCacheHeaders, "content-type": "application/json; charset=utf-8" } });
     // A missed cron can enqueue one known scheduled race. Arbitrary IDs never start inference.
     waitUntil(refreshInBackground(request, raceId, preview, true));
+    // Before the morning capture, show the saved previous-day card while today's card is built.
+    if (!preview && !request.nextUrl.searchParams.get("date")) {
+      try {
+        const saved = await storedSnapshot(raceId, "preview");
+        if (saved.snapshot) return NextResponse.json(saved.snapshot.payload, { headers: { ...publicCacheHeaders, "x-rein-fallback": "1", "x-rein-snapshot": "1", "x-rein-store": "preview", "x-rein-stale": "1" } });
+      } catch (error) { console.error("REIN preview fallback read failed", error instanceof Error ? error.message : "unknown"); }
+    }
     return NextResponse.json({ preparing: true, error: "サーバーでレース情報の保存を準備しています。少し待つと自動で表示します。" }, { status: 202, headers: { ...publicCacheHeaders, "Retry-After": "15" } });
   }
   return await computeOnce(request, raceId, preview);
