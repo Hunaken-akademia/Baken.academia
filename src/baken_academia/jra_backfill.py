@@ -389,6 +389,27 @@ def _write_event_rows(path: Path, rows: list[dict[str, object]]) -> None:
     temporary.replace(path)
 
 
+async def _month_before_first_meeting(
+    client, checksums: dict[str, str], current_year_month: int, start: date, end: date
+) -> bool:
+    """True when the range is in the current month and that month simply has no results yet.
+
+    Early in a month (e.g. Tue 1 Dec before the first weekend) the current month's page has
+    no result links. To tell that apart from a parser break, the previous month's page must
+    still yield result links with the same parser.
+    """
+    if not (start.year == end.year and start.month == end.month):
+        return False
+    if start.year * 100 + start.month != current_year_month:
+        return False
+    previous = date(start.year, start.month, 1) - timedelta(days=1)
+    checksum = checksums.get(f"{previous.year % 100:02d}{previous.month:02d}")
+    if not checksum:
+        return False
+    payload = await client.fetch(f"pw01skl10{previous.year}{previous.month:02d}/{checksum}")
+    return bool(parse_event_cnames(payload))
+
+
 async def backfill(args: argparse.Namespace) -> dict[str, object]:
     if not args.permission_confirmed:
         raise ValueError("JRAの許可確認後、--permission-confirmed を付けてください")
@@ -434,7 +455,9 @@ async def backfill(args: argparse.Namespace) -> dict[str, object]:
         print(json.dumps({"event_pages": len(selected), "start": str(start), "end": str(end)}, ensure_ascii=False), flush=True)
 
         if not selected and getattr(args, "allow_empty", False):
-            if not event_cnames:
+            if not event_cnames and not await _month_before_first_meeting(
+                client, checksums, current_year_month, start, end
+            ):
                 raise ValueError("JRA月間日程を確認できません。未開催扱いにはしません")
             for payload in calendar_payloads:
                 doc = html.fromstring(payload.decode("cp932", errors="replace"))
