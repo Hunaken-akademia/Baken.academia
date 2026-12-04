@@ -38,6 +38,7 @@ import dynamic from "next/dynamic";
 const GradedRaceHistory = dynamic(() => import("@/components/graded-race-history").then(m => m.SavedGradedRaceHistory), {loading: () => <p className="mb-5 p-4 text-sm text-slate-400">重賞の過去傾向を読み込み中…</p>});
 import { hasGradedRaceHistory } from "@/lib/graded-race-catalog";
 import type { PaceScenarioId } from "@/lib/pace-scenarios";
+import { AiPercentPanel } from "@/components/ai-percent-panel";
 import { PaceScenarioExplorer } from "@/components/pace-scenario-explorer";
 import { PreviousRaceComparison, RaceDayTrends } from "@/components/race-context-panels";
 import { JockeyProfiles } from "@/components/jockey-profiles";
@@ -1235,6 +1236,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             <summary className="cursor-pointer text-sm font-semibold">レース全体の分析・データ状況を見る</summary>
             <RaceIntelligence data={data} insights={insights} />
           </details>
+          {!/ばんえい|障害/.test(data.race.course) && <AiPercentPanel horses={data.horses} league={data.race.league === "nar" ? "nar" : "jra"} rolesReady={rolesReady} />}
           <h2 data-guide-anchor="roles" className="mb-3 scroll-mt-28 text-lg font-bold">1〜3着適性</h2>
           {rolesReady ? (
             <RoleRankings horses={data.horses} onHorse={onHorse} />
