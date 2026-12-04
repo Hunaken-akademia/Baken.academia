@@ -67,3 +67,19 @@ def test_falls_back_to_winner_time_when_laps_are_missing(monkeypatch):
     assert pace.seconds("1:34.5") == 94.5 and pace.seconds("59.8") == 59.8
     train, _ = pace.label(races.iloc[:0], races)  # no training rows must not crash
     assert train.empty
+
+
+def test_simple_inputs_match_what_the_app_can_rebuild(monkeypatch):
+    row = pace.simple_row([[[1, 1, 2], [2, 2]], [[8, 7, 3]], [], [[5, 5], [6, 6], [4, 3]]], 4, 1, 1600, 0)
+    assert row is not None and abs(row["e_min"] - (1 * 5 + 2 * 4) / 9 / 4) < 1e-9 and row["known_share"] == 0.75
+    assert row["lead_share"] == 0.25 and row["e_mean"] <= 1  # positions beyond today's field are capped
+    assert pace.simple_row([[[1, 1]], [], [], []], 4, 0, 1200, 0) is None  # too few horses with history
+    monkeypatch.setattr(pace, "MIN_COURSE", 20)
+    monkeypatch.setattr(pace, "TEST_YEARS", [2025])
+    monkeypatch.setattr(pace, "MIN_TRAIN", 300)
+    monkeypatch.setattr(pace, "MIN_TEST", 50)
+    x = synthetic()
+    races = pace.race_table(x)
+    result = pace.evaluate_simple(races, pace.simple_table(x))
+    assert set(result) == {"closers", "front"} and set(result["front"]["weights"]) == set(pace.SIMPLE)
+    pace.diagnostics(x)

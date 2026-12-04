@@ -240,6 +240,96 @@ def label(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.Dat
     return out[0], out[1]
 
 
+SIMPLE = ["e_min", "e_second", "e_mean", "e_std", "front_share", "back_share", "lead_share", "advance_mean", "field18", "dirt", "distance2000", "wet", "known_share"]
+
+
+def simple_row(histories: list[list[list[int]]], field: int, dirt: int, distance: int, wet: int) -> dict | None:
+    """Race inputs the web app can rebuild from each horse's saved passing orders (latest first, up to 5).
+
+    Positions are divided by today's field size because the app does not know the size of past fields.
+    Mirrors positionEvidence() in rein-web/lib/pace-scenarios.ts.
+    """
+    horses = []
+    for runs in histories:
+        runs = [r for r in runs if r][:5]
+        if runs:
+            weights = range(5, 5 - len(runs), -1)
+            early = sum(r[0] * w for r, w in zip(runs, weights)) / sum(weights)
+            horses.append((min(early / field, 1.0), sum(r[0] == 1 for r in runs) / len(runs), sum(r[-1] < r[0] for r in runs) / len(runs)))
+    if len(horses) < 2 or len(horses) / field < 0.5:
+        return None
+    e = sorted(h[0] for h in horses)
+    return {"e_min": e[0], "e_second": e[1], "e_mean": float(np.mean(e)), "e_std": float(np.std(e)), "front_share": sum(v <= 0.25 for v in e) / field,
+            "back_share": sum(v >= 0.6 for v in e) / field, "lead_share": sum(h[1] >= 0.4 for h in horses) / field, "advance_mean": float(np.mean([h[2] for h in horses])),
+            "field18": field / 18, "dirt": dirt, "distance2000": distance / 2000, "wet": wet, "known_share": len(horses) / field}
+
+
+def simple_table(x: pd.DataFrame) -> pd.DataFrame:
+    x = x[x.surface.isin(["芝", "ダート"]) & ~x.finish_status.fillna("").astype(str).str.contains("取消|除外")].copy()
+    x["race_date"] = pd.to_datetime(x.race_date)
+    x = x.sort_values(["race_date", "race_id", "horse_number"])
+    x["seq"] = x.corner_positions.map(lambda s: [int(v) for v in parse_list(s) if str(v).isdigit()])
+    history: dict[str, deque] = defaultdict(lambda: deque(maxlen=5))
+    rows = []
+    for race_id, race in x.groupby("race_id", sort=False):
+        first, field = race.iloc[0], len(race)
+        row = simple_row([list(history[h]) if isinstance(h, str) else [] for h in race.horse_id], field, int(first.surface == "ダート"), int(first.distance_m),
+                         int(str(first.going) not in ("良", "None", "nan", "")))
+        if row:
+            rows.append({"race_id": str(race_id), **row})
+        for r in race.itertuples():
+            if isinstance(r.horse_id, str) and r.seq and all(1 <= v <= field for v in r.seq):
+                history[r.horse_id].appendleft(r.seq)
+    return pd.DataFrame(rows)
+
+
+def evaluate_simple(races: pd.DataFrame, simple: pd.DataFrame) -> dict:
+    """Plain logistic regression on SIMPLE inputs: walk-forward scores, then coefficients fit on every year for the app."""
+    from sklearn.linear_model import LogisticRegression
+
+    d = races[races.field >= MIN_FIELD][["race_id", "year", "closers", "front"]].merge(simple, on="race_id")
+    out = {}
+    for event in ("closers", "front"):
+        z = d.dropna(subset=[event])
+        years = {}
+        for year in TEST_YEARS:
+            tr, te = z[z.year < year], z[z.year == year]
+            if len(tr) < MIN_TRAIN or len(te) < MIN_TEST:
+                continue
+            mean, std = tr[SIMPLE].mean(), tr[SIMPLE].std().replace(0, 1)
+            model = LogisticRegression(C=1.0, max_iter=2000).fit((tr[SIMPLE] - mean) / std, tr[event].astype(int))
+            years[str(year)] = score(te[event].to_numpy(), model.predict_proba((te[SIMPLE] - mean) / std)[:, 1], float(tr[event].mean()))
+        mean, std = z[SIMPLE].mean(), z[SIMPLE].std().replace(0, 1)
+        model = LogisticRegression(C=1.0, max_iter=2000).fit((z[SIMPLE] - mean) / std, z[event].astype(int))
+        weights = model.coef_[0] / std.to_numpy()
+        usable = len(years) == len(TEST_YEARS) and all(v["brier_skill"] > 0 and v["lift"] >= 1.5 and v["max_calibration_gap"] <= 0.08 for v in years.values())
+        out[event] = {"label": EVENTS[event] + "［画面用の簡易式］", "usable": bool(usable), "years": years, "races": int(len(z)), "base_rate": float(z[event].mean()),
+                      "intercept": float(model.intercept_[0] - (weights * mean.to_numpy()).sum()), "weights": {k: float(w) for k, w in zip(SIMPLE, weights)}}
+    return out
+
+
+def diagnostics(x: pd.DataFrame) -> None:
+    """Why are laps missing? Show what the saved history actually holds (read-only)."""
+    for col in ("lap_times", "finish_time", "race_last_3f", "race_last_4f", "avg_1f", "margin"):
+        if col in x.columns:
+            v = x[col]
+            filled = v.notna() & ~v.astype(str).isin(["", "[]", "None", "nan"])
+            print(f"diag {col}: dtype={v.dtype} filled={filled.mean():.3f} samples={[repr(s)[:60] for s in v[filled].head(3).tolist()]}")
+    events = Path("data/raw/jra")
+    if events.exists():
+        counts: dict[str, int] = defaultdict(int)
+        for path in events.rglob("*"):
+            if path.is_file():
+                counts[str(path.parent.relative_to(events)) + "/*" + "".join(path.suffixes[-2:])] += 1
+        print("diag files:", dict(sorted(counts.items())[:30]))
+        sample = next(iter(sorted(events.rglob("*.jsonl.gz"))), None)
+        if sample:
+            import gzip
+            with gzip.open(sample, "rt") as handle:
+                row = json.loads(handle.readline())
+            print("diag event row keys:", sorted(row), "| laps:", repr(row.get("lap_times"))[:80], "| time:", row.get("finish_time"), "| 3f:", row.get("race_last_3f"))
+
+
 def auc(y: np.ndarray, p: np.ndarray) -> float:
     pos, neg = y == 1, y == 0
     if not pos.any() or not neg.any():
@@ -312,8 +402,13 @@ def main() -> None:
     print("coverage:", json.dumps(coverage, ensure_ascii=False))
     print(races.groupby("year")[["early_laps", "early_total", "closers"]].agg(lambda v: round(float(v.notna().mean()), 3)).to_string())
     races = add_past_pace(x, races)
+    diagnostics(x)
     result = evaluate(races)
     result["sections"] = coverage
+    simple = evaluate_simple(races, simple_table(x))
+    for key, info in simple.items():
+        result["events"][f"{key}_simple"] = info
+    print("simple-model:", json.dumps({k: {"intercept": v["intercept"], "weights": v["weights"], "base_rate": v["base_rate"], "races": v["races"]} for k, v in simple.items()}, ensure_ascii=False))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     (OUT / "summary.md").write_text(summary(result))
