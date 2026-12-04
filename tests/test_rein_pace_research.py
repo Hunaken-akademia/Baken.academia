@@ -25,14 +25,14 @@ def synthetic(races=900, field=10, seed=3):
             rows.append({"race_id": f"r{n:04d}", "race_date": date.date().isoformat(), "racecourse": "東京", "surface": "ダート", "distance_m": 1600,
                          "course_detail": "ダート・左", "going": "良", "race_class": "1勝クラス", "horse_id": h, "horse_number": i + 1, "gate": (i % 8) + 1,
                          "finish_position": int(finish[i]), "finish_status": str(finish[i]), "corner_positions": json.dumps([str(i + 1), str(i + 1)]),
-                         "lap_times": json.dumps(laps)})
+                         "lap_times": json.dumps(laps), "finish_time": f"1:{sum(laps) - 60:.1f}", "race_last_3f": round(sum(laps[-3:]), 1), "race_last_4f": round(sum(laps[-4:]), 1)})
     return pd.DataFrame(rows)
 
 
 def test_labels_use_training_quartiles_and_inputs_are_pre_race(monkeypatch):
     monkeypatch.setattr(pace, "MIN_COURSE", 20)
     x = synthetic()
-    races = pace.add_past_pace(x, pace.race_table(x))
+    races = pace.add_past_pace(x, pace.choose_sections(pace.race_table(x))[0])
     assert len(races) == 900 and races.iloc[0].known_share == 0  # the first race has no history
     train, test = pace.label(races[races.year < 2025], races[races.year == 2025])
     assert 0.2 < train.fast.mean() < 0.32 and 0.2 < train.slow.mean() < 0.32
@@ -48,7 +48,7 @@ def test_predictable_event_is_found_and_scored(monkeypatch):
     monkeypatch.setattr(pace, "MIN_COURSE", 20)
     monkeypatch.setattr(pace, "TEST_YEARS", [2025])
     x = synthetic()
-    races = pace.add_past_pace(x, pace.race_table(x))
+    races = pace.add_past_pace(x, pace.choose_sections(pace.race_table(x))[0])
     races = races[races.field >= pace.MIN_FIELD].copy()
     races["course_code"] = 0
     train, test = pace.label(races[races.year < 2025], races[races.year == 2025])
@@ -56,3 +56,14 @@ def test_predictable_event_is_found_and_scored(monkeypatch):
     s = pace.score(test.fast.to_numpy(), p, float(train.fast.mean()))
     assert s["auc"] > 0.65 and s["brier_skill"] > 0 and len(s["fifths"]) == 5
     assert "使え" in pace.summary({"races": 1, "from": "a", "to": "b", "events": {"fast": {"label": "x", "usable": True, "years": {"2025": s}}}})
+
+
+def test_falls_back_to_winner_time_when_laps_are_missing(monkeypatch):
+    monkeypatch.setattr(pace, "MIN_COURSE", 20)
+    x = synthetic(races=300)
+    x["lap_times"] = "[]"
+    races, coverage = pace.choose_sections(pace.race_table(x))
+    assert coverage["laps"] == 0 and coverage["fallback"] > 0.95 and races.early.notna().mean() > 0.95
+    assert pace.seconds("1:34.5") == 94.5 and pace.seconds("59.8") == 59.8
+    train, _ = pace.label(races.iloc[:0], races)  # no training rows must not crash
+    assert train.empty

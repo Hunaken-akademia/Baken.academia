@@ -87,6 +87,32 @@ def valid_laps(laps: list, distance: int) -> bool:
     return len(laps) == math.ceil(distance / 200) and len(laps) >= 5 and all(isinstance(v, (int, float)) and 5 <= v <= 30 for v in laps)
 
 
+def number(value) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def seconds(value) -> float:
+    """'1:34.5' or '59.8' -> seconds."""
+    parts = str(value).strip().split(":")
+    try:
+        return float(parts[0]) * 60 + float(parts[1]) if len(parts) == 2 else float(parts[0])
+    except ValueError:
+        return float("nan")
+
+
+def choose_sections(races: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Use furlong laps when most races have them, otherwise the winner-time/last-3F fallback."""
+    coverage = {"races": int(len(races)), "laps": float(races.early_laps.notna().mean()), "fallback": float(races.early_total.notna().mean())}
+    source = "laps" if coverage["laps"] >= 0.8 else "total"
+    coverage["source"] = "ハロンごとのラップ（序盤＝最初の3ハロン、中盤＝その後〜残り3ハロンまで）" if source == "laps" else "勝ち時計と上がり（序盤＝勝ち時計−上がり3F、中盤＝上がり4F−上がり3F）"
+    races = races.copy()
+    races["early"], races["middle"] = races[f"early_{source}"], races[f"middle_{source}"]
+    return races, coverage
+
+
 def class_level(text) -> int:
     text = str(text)
     for i, name in enumerate(CLASSES):
@@ -129,8 +155,14 @@ def race_table(x: pd.DataFrame) -> pd.DataFrame:
                        back_runners=int((early >= 0.6).sum()), advance_mean=float(np.mean([v[2] for v in p])),
                        leader_gate=p[0][3] / 8)
         ok = valid_laps(laps, distance)
-        row["early"] = round(sum(laps[:3]), 2) if ok else np.nan
-        row["middle"] = round(sum(laps[3:-3]) / len(laps[3:-3]), 3) if ok and len(laps) > 6 else np.nan
+        row["early_laps"] = round(sum(laps[:3]), 2) if ok else np.nan
+        row["middle_laps"] = round(sum(laps[3:-3]) / len(laps[3:-3]), 3) if ok and len(laps) > 6 else np.nan
+        # Fallback when furlong laps were not saved: the race's own last 3F/4F and the winner's time.
+        winner = race[race.finish_position == 1]
+        total = seconds(winner.iloc[0].finish_time) if len(winner) else np.nan
+        last3, last4 = number(first.get("race_last_3f")), number(first.get("race_last_4f"))
+        row["early_total"] = round(total - last3, 2) if total == total and last3 == last3 and distance > 600 and 20 < last3 < 60 and total > last3 else np.nan
+        row["middle_total"] = round(last4 - last3, 2) if last3 == last3 and last4 == last4 and distance >= 1000 and 9 < last4 - last3 < 20 else np.nan
         top3 = race[race.finish_position.isin([1, 2, 3])]
         last = [s[-1] / field for s in top3.seq if s and 1 <= s[-1] <= field]
         row["closers"] = float(sum(v > 0.5 for v in last) >= 2) if len(last) == 3 else np.nan
@@ -190,6 +222,8 @@ def label(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.Dat
     """Quartile cut-offs per course from training races only, applied to both frames."""
     def cuts(col):
         g = train.dropna(subset=[col]).groupby(["course", "wet"])[col]
+        if not g.ngroups:
+            return pd.DataFrame(columns=[f"{col}_q25", f"{col}_q75"], index=pd.MultiIndex.from_arrays([[], []], names=["course", "wet"]), dtype=float)
         q = g.quantile([0.25, 0.75]).unstack()
         q.columns = [f"{col}_q25", f"{col}_q75"]
         return q[g.size() >= MIN_COURSE]
@@ -256,6 +290,7 @@ def evaluate(races: pd.DataFrame) -> dict:
 def summary(result: dict) -> str:
     lines = ["# REIN 展開の％ 検証（中央・ラップあり）", "",
              f"対象：中央の平地 {result['races']:,}レース（{result['from']}〜{result['to']}、{MIN_FIELD}頭以上）。各年の予測は、その年より前のレースだけで作ったもの。", "",
+             f"ペースの測り方：{result.get('sections', {}).get('source', '—')}。ラップあり {result.get('sections', {}).get('laps', 0)*100:.0f}%、勝ち時計と上がりあり {result.get('sections', {}).get('fallback', 0)*100:.0f}%。", "",
              "判定：全年で、Brier改善がプラス、「高いと予想した上位2割」の発生率が「低いと予想した下位2割」の1.5倍以上、5段階どこでも予想と実際の差が8pt以内なら「使える」。", "",
              "| 展開 | 判定 | 年 | レース数 | 実際の発生率 | Brier改善 | AUC | 下位2割→上位2割（予想％→実際％） | 予想と実際の最大差 |", "|---|---|---|---|---|---|---|---|---|"]
     for event, info in result["events"].items():
@@ -272,8 +307,13 @@ def summary(result: dict) -> str:
 
 def main() -> None:
     x = pd.read_parquet(HISTORY)
-    races = add_past_pace(x, race_table(x))
+    print("columns:", sorted(x.columns))
+    races, coverage = choose_sections(race_table(x))
+    print("coverage:", json.dumps(coverage, ensure_ascii=False))
+    print(races.groupby("year")[["early_laps", "early_total", "closers"]].agg(lambda v: round(float(v.notna().mean()), 3)).to_string())
+    races = add_past_pace(x, races)
     result = evaluate(races)
+    result["sections"] = coverage
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     (OUT / "summary.md").write_text(summary(result))
