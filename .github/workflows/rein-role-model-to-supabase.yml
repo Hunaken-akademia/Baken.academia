@@ -19,6 +19,7 @@ on:
       - ".github/rein-v9-search-request.json"
       - "scripts/rein_ticket_research_v4.py"
       - "scripts/rein_gap_research.py"
+      - "scripts/rein_pace_research.py"
       - "scripts/rein_research.py"
       - "scripts/rein_research_v3.py"
       - "scripts/build_rein_role_bundle.py"
@@ -38,12 +39,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ contains(github.event.head_commit.message, '[rein-gap-research]') && 'rein-gap-research' || contains(github.event.head_commit.message, '[rein-v9-search]') && 'rein-v9-search' || contains(github.event.head_commit.message, '[rein-v8-research]') && 'rein-v8-research' || contains(github.event.head_commit.message, '[rein-v7-research]') && 'rein-v7-research' || contains(github.event.head_commit.message, '[cushion-research]') && 'rein-cushion-research' || contains(github.event.head_commit.message, '[graded-trends]') && 'rein-graded-trends' || 'rein-role-model-to-supabase' }}
+  group: ${{ contains(github.event.head_commit.message, '[rein-pace-research]') && 'rein-pace-research' || contains(github.event.head_commit.message, '[rein-gap-research]') && 'rein-gap-research' || contains(github.event.head_commit.message, '[rein-v9-search]') && 'rein-v9-search' || contains(github.event.head_commit.message, '[rein-v8-research]') && 'rein-v8-research' || contains(github.event.head_commit.message, '[rein-v7-research]') && 'rein-v7-research' || contains(github.event.head_commit.message, '[cushion-research]') && 'rein-cushion-research' || contains(github.event.head_commit.message, '[graded-trends]') && 'rein-graded-trends' || 'rein-role-model-to-supabase' }}
   cancel-in-progress: false
 
 jobs:
   build-and-publish:
-    if: github.event_name != 'workflow_run' && !contains(github.event.head_commit.message, '[rein-gap-research]') && !contains(github.event.head_commit.message, '[rein-v9-search]') && !contains(github.event.head_commit.message, '[rein-v8-research]') && !contains(github.event.head_commit.message, '[rein-v7-research]') && !contains(github.event.head_commit.message, '[cushion-research]') && !contains(github.event.head_commit.message, '[graded-trends]') && !contains(github.event.head_commit.message, '[history-refresh]')
+    if: github.event_name != 'workflow_run' && !contains(github.event.head_commit.message, '[rein-pace-research]') && !contains(github.event.head_commit.message, '[rein-gap-research]') && !contains(github.event.head_commit.message, '[rein-v9-search]') && !contains(github.event.head_commit.message, '[rein-v8-research]') && !contains(github.event.head_commit.message, '[rein-v7-research]') && !contains(github.event.head_commit.message, '[cushion-research]') && !contains(github.event.head_commit.message, '[graded-trends]') && !contains(github.event.head_commit.message, '[history-refresh]')
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -405,5 +406,47 @@ jobs:
         with:
           name: rein-gap-research-${{ github.run_id }}
           path: reports/rein-gap-research
+          retention-days: 90
+          if-no-files-found: error
+
+  rein-pace-research:
+    # Read-only research: can the pace scenario of a race be given as a percentage? Publishes nothing.
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[rein-pace-research]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_BROKER_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-rein-model"
+      ARCHIVE_OBJECT_PATH: "jra/2019-01-01_2026-09-18/jra-backfill-result.tar.gz"
+      ARCHIVE_OUTPUT: ".dataset/jra-backfill-result.tar.gz"
+      OIDC_AUDIENCE: "rein-supabase-model-v1"
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests/test_rein_pace_research.py -q
+      - name: Read licensed history without publishing a model
+        run: |
+          mkdir -p .dataset
+          bash scripts/download_supabase_archive.sh
+          tar --no-same-owner -xzf .dataset/jra-backfill-result.tar.gz
+          test -s data/raw/jra/races-2019-2026.parquet
+      - name: Label past races by pace and test pre-race predictability
+        env:
+          REIN_HISTORY_PATH: data/raw/jra/races-2019-2026.parquet
+          REIN_PACE_OUTPUT: reports/rein-pace-research
+        run: python scripts/rein_pace_research.py
+      - run: cat reports/rein-pace-research/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rein-pace-research-${{ github.run_id }}
+          path: reports/rein-pace-research
           retention-days: 90
           if-no-files-found: error
