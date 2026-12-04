@@ -21,6 +21,7 @@ on:
       - "scripts/rein_gap_research.py"
       - "scripts/rein_pace_research.py"
       - "scripts/rein_lap_collect.py"
+      - "scripts/rein_pace_horse_research.py"
       - "scripts/rein_research.py"
       - "scripts/rein_research_v3.py"
       - "scripts/build_rein_role_bundle.py"
@@ -453,7 +454,12 @@ jobs:
           REIN_HISTORY_PATH: data/raw/jra/races-2019-2026.parquet
           REIN_PACE_OUTPUT: reports/rein-pace-research
         run: python scripts/rein_pace_research.py
-      - run: cat reports/rein-pace-research/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Horse-level use of the lap data (style x pace, pace fit, pace excuse)
+        env:
+          REIN_HISTORY_PATH: data/raw/jra/races-2019-2026.parquet
+          REIN_PACE_OUTPUT: reports/rein-pace-research
+        run: python scripts/rein_pace_horse_research.py
+      - run: cat reports/rein-pace-research/summary.md reports/rein-pace-research/horse-summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

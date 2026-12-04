@@ -102,3 +102,30 @@ def test_merge_laps_fills_missing_laps(tmp_path):
     assert set(merged[merged.race_id == "r0001"].lap_times) == {json.dumps([12.0] * 8)}
     assert set(merged[merged.race_id == "r0000"].lap_times) == {"[]"}
     assert set(merged[merged.race_id == "r0001"].race_last_3f) == {36.0}
+
+
+def test_horse_level_analysis_runs_and_finds_a_planted_style_effect():
+    import rein_pace_horse_research as horse
+    rng = np.random.default_rng(5)
+    speed = {f"h{i}": rng.uniform(0, 1) for i in range(150)}  # low = front-runner
+    rows = []
+    for n in range(1400):
+        date = pd.Timestamp("2020-01-02") + pd.Timedelta(days=n * 1.7)
+        horses = rng.choice(list(speed), 10, replace=False)
+        order = sorted(horses, key=lambda h: speed[h] + rng.normal(0, 0.1))
+        fast = rng.random() < 0.5
+        laps = ([11.5] * 3 if fast else [12.8] * 3) + [12.3, 12.3] + ([12.6] * 3 if fast else [11.6] * 3)
+        # planted: closers finish in front when the race is fast, front-runners when it is slow
+        finish = sorted(horses, key=lambda h: (-speed[h] if fast else speed[h]) + rng.normal(0, 0.25))
+        pops = list(rng.permutation(10) + 1)
+        for i, h in enumerate(order):
+            rows.append({"race_id": f"r{n:04d}", "race_date": date.date().isoformat(), "racecourse": "東京", "surface": "ダート", "distance_m": 1600, "course_detail": "ダート・左",
+                         "going": "良", "race_class": "1勝クラス", "horse_id": h, "horse_number": i + 1, "gate": (i % 8) + 1, "popularity": int(pops[i]),
+                         "finish_position": finish.index(h) + 1, "finish_status": str(finish.index(h) + 1), "corner_positions": json.dumps([str(i + 1), str(i + 1)]),
+                         "lap_times": json.dumps(laps), "finish_time": "1:38.0", "race_last_3f": round(sum(laps[-3:]), 1), "race_last_4f": round(sum(laps[-4:]), 1), "avg_1f": 37.0})
+    x = pd.DataFrame(rows)
+    races, _ = pace.choose_sections(pace.race_table(x))
+    result = {r["label"]: r for r in horse.analyse(x, races)}
+    assert result["A 実際にハイだったレース × 近走の位置が後ろ（序盤3分の2より後ろ）"]["diff"] > 0.2
+    assert result["A 実際にスローだったレース × 近走の位置が前（序盤3分の1以内）"]["diff"] > 0.2
+    assert "見たもの" in horse.summary(list(result.values()))
