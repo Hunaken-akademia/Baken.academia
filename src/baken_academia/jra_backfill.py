@@ -95,21 +95,39 @@ def _parse_going(unit, surface: str) -> str | None:
     return unique.pop() if len(unique) == 1 else "/".join(f"{k}:{v}" for k, v in obstacle)
 
 
+def _lap_rows(unit) -> list:
+    """Rows of the lap table that belongs to this race.
+
+    The table is not always a direct child of the race block (the saved 2019-2026 history has
+    no laps at all because of that), so look anywhere inside the block first, then at rows that
+    follow it up to the next race block.
+    """
+    rows = unit.xpath(".//tr[th]")
+    if any("ハロンタイム" in _text(_first(row, "./th")) for row in rows):
+        return rows
+    following = []
+    for row in unit.xpath("following::tr[th]"):
+        owner = row.xpath("(ancestor::div[starts-with(@id,'race_result_')] | preceding::div[starts-with(@id,'race_result_')])[last()]")
+        if not owner or owner[0] is not unit:
+            break
+        following.append(row)
+    return following
+
+
 def _parse_laps(unit) -> tuple[list[float], float | None, float | None]:
     lap_times: list[float] = []
     last_4f = None
     last_3f = None
-    for table in unit.xpath("./table[contains(concat(' ',normalize-space(@class),' '),' narrow ')]"):
-        for row in table.xpath(".//tr"):
-            heading = _text(_first(row, "./th"))
-            value = _text(_first(row, "./td"))
-            if "ハロンタイム" in heading:
-                lap_times = [float(item) for item in re.findall(r"\d+\.\d+", value)]
-            elif "上り" in heading:
-                match_4f = re.search(r"4F\s*(\d+\.\d+)", value)
-                match_3f = re.search(r"3F\s*(\d+\.\d+)", value)
-                last_4f = float(match_4f.group(1)) if match_4f else None
-                last_3f = float(match_3f.group(1)) if match_3f else None
+    for row in _lap_rows(unit):
+        heading = _text(_first(row, "./th"))
+        value = _text(_first(row, "./td"))
+        if "ハロンタイム" in heading:
+            lap_times = [float(item) for item in re.findall(r"\d+\.\d+", value)]
+        elif "上り" in heading:
+            match_4f = re.search(r"4F\s*(\d+\.\d+)", value)
+            match_3f = re.search(r"3F\s*(\d+\.\d+)", value)
+            last_4f = float(match_4f.group(1)) if match_4f else None
+            last_3f = float(match_3f.group(1)) if match_3f else None
     return lap_times, last_4f, last_3f
 
 

@@ -1365,7 +1365,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           <details className="mt-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4"><summary className="cursor-pointer text-sm font-semibold">全頭の全項目を一覧で見る</summary><DetailedComparison data={data} horses={listHorses} /></details>
         </TabsContent>
         <TabsContent value="formation">
-          <PaceScenarioExplorer picks={data.picks} initialScenario={historicalScenario?.id} historicalContext={historicalScenario?.label} key={`${data.race.raceId}:${historicalScenario?.version??0}`} roleReady={rolesReady} horses={data.horses} title={data.race.title} course={data.race.course} raceId={data.race.raceId} pace={data.pace.label} league={data.race.league} />
+          <PaceScenarioExplorer picks={data.picks} initialScenario={historicalScenario?.id} historicalContext={historicalScenario?.label} key={`${data.race.raceId}:${historicalScenario?.version??0}`} roleReady={rolesReady} horses={data.horses} title={data.race.title} course={data.race.course} condition={data.race.condition} raceId={data.race.raceId} pace={data.pace.label} league={data.race.league} />
           <RaceDayTrends race={data.race} />
           <RaceShapeReference data={data} />
         </TabsContent>

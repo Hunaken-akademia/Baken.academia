@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from baken_academia.jra_backfill import (
@@ -46,6 +47,22 @@ class JraBackfillTest(unittest.TestCase):
         self.assertTrue(rows[0]["blinkers"])
         same_day_rows = parse_results_page(page.replace(b"pw01dud10", b"pw01dud00"), "same-day")
         self.assertEqual(same_day_rows[0]["horse_id"], "2021109096")
+
+    def test_laps_are_found_when_the_table_is_nested_or_follows_the_race_block(self) -> None:
+        def unit(no: int, laps: str, where: str) -> str:
+            table = f'<div class="result_time_data"><table class="basic narrow-xy"><tr><th>ハロンタイム</th><td>{laps}</td></tr><tr><th>上り</th><td>4F 47.8 - 3F 36.{no}</td></tr></table></div>'
+            return f'''<div class="race_result_unit" id="race_result_{no}R">
+          <table class="basic narrow-xy striped"><caption>
+            <div class="race_header"><div class="date_line"><div class="cell date">2026年9月13日（日曜） 4回中山4日</div><li class="turf"><span class="cap">芝</span><span class="txt">良</span></li></div>
+            <div class="race_title"><div class="cell category">2歳</div><div class="cell class">未勝利</div><div class="cell course">コース：1,200メートル（芝・右）</div></div></div></caption>
+            <tbody><tr><td class="place">1</td><td class="num">4</td><td class="horse"><a href="/JRADB/accessU.html?CNAME=pw01dud102021109096/DA">馬</a></td><td class="age">牡2</td><td class="time">1:09.2</td></tr></tbody>
+          </table>{table if where == "inside" else ""}</div>{table if where == "after" else ""}'''
+        page = ("<!doctype html><html><body>" + unit(1, "12.0 - 11.1 - 11.5", "inside") + unit(2, "12.3 - 11.2 - 11.6", "after") + unit(3, "12.4 - 11.3 - 11.7", "after") + "</body></html>").encode("cp932")
+        rows = {row["race_no"]: row for row in parse_results_page(page, "sample")}
+        self.assertEqual(json.loads(rows[1]["lap_times"]), [12.0, 11.1, 11.5])
+        self.assertEqual(json.loads(rows[2]["lap_times"]), [12.3, 11.2, 11.6])
+        self.assertEqual(json.loads(rows[3]["lap_times"]), [12.4, 11.3, 11.7])
+        self.assertEqual([rows[n]["race_last_3f"] for n in (1, 2, 3)], [36.1, 36.2, 36.3])
 
 
 if __name__ == "__main__":
