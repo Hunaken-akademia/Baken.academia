@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   analyze:
-    if: "!contains(github.event.head_commit.message, '[nar-track-corners]') && !contains(github.event.head_commit.message, '[nar-track-research]') && !inputs.build_dictionary && !contains(github.event.head_commit.message, '[rein-dictionary]') && !contains(github.event.head_commit.message, '[nar-ticket-research]') && !contains(github.event.head_commit.message, '[jockey-correction]') && !contains(github.event.head_commit.message, '[jockey-reference]') && !contains(github.event.head_commit.message, '[eight-year-recall]') && !contains(github.event.head_commit.message, '[accuracy-experiments]') && !contains(github.event.head_commit.message, '[nar-history-refresh]') && !(github.event_name == 'workflow_run' && github.event.workflow_run.name == 'REIN daily race capture') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')"
+    if: "!contains(github.event.head_commit.message, '[nar-exchange-runs]') && !contains(github.event.head_commit.message, '[nar-track-corners]') && !contains(github.event.head_commit.message, '[nar-track-research]') && !inputs.build_dictionary && !contains(github.event.head_commit.message, '[rein-dictionary]') && !contains(github.event.head_commit.message, '[nar-ticket-research]') && !contains(github.event.head_commit.message, '[jockey-correction]') && !contains(github.event.head_commit.message, '[jockey-reference]') && !contains(github.event.head_commit.message, '[eight-year-recall]') && !contains(github.event.head_commit.message, '[accuracy-experiments]') && !contains(github.event.head_commit.message, '[nar-history-refresh]') && !(github.event_name == 'workflow_run' && github.event.workflow_run.name == 'REIN daily race capture') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -314,6 +314,28 @@ jobs:
           path: artifacts/second-third-support-audit
           if-no-files-found: error
           retention-days: 14
+
+  exchange-runs:
+    # 中央所属馬の地方での走りを8年分の保存結果から出す（中央の近走に足す、rein_nar_runs 用）。結果はログに出る。
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[nar-exchange-runs]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SUPABASE_BROKER_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-jra-archive"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download all saved NAR periods
+        run: python scripts/download_recall_archives.py
+      - name: Export JRA horses' NAR runs
+        run: python scripts/nar_exchange_runs_export.py .nar-dataset
 
   eight-year-recall:
     if: contains(github.event.head_commit.message, '[eight-year-recall]')
