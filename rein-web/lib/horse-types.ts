@@ -1,3 +1,5 @@
+import type { OverseasRecord } from "./overseas-runs";
+
 export type HistoryFactor = {
   label: string;
   samples: number;
@@ -33,6 +35,8 @@ export type Horse = {
   pedigree?: string;
   sire?: string;
   recent?: { g1: number; runs: Array<[string, string, string, number | null, number | null, number | null, string]> };
+  // 外国調教馬だけ：海外を含む近走（netkeiba）。指数には使わない表示用。
+  overseas?: OverseasRecord;
   dam?: string;
   damSire?: string;
   jockey?: string;
