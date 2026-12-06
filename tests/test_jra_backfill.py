@@ -67,3 +67,40 @@ class JraBackfillTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MonthBeforeFirstMeetingTest(unittest.TestCase):
+    class FakeClient:
+        def __init__(self, pages):
+            self.pages = pages
+            self.fetched = []
+
+        async def fetch(self, cname):
+            self.fetched.append(cname)
+            return self.pages[cname]
+
+    def _run(self, client, start, end=None, current=202612):
+        import asyncio
+        from datetime import date
+
+        from baken_academia.jra_backfill import _month_before_first_meeting
+
+        start = date.fromisoformat(start)
+        end = date.fromisoformat(end) if end else start
+        return asyncio.run(_month_before_first_meeting(client, {"2611": "AB", "2612": "CD"}, current, start, end))
+
+    def test_early_current_month_is_empty_when_previous_month_still_parses(self):
+        prev = b"<a onclick=\"doAction('/JRADB/accessS.html','pw01srl10052026050820261129/A1')\">day</a>"
+        client = self.FakeClient({"pw01skl10202611/AB": prev})
+        self.assertTrue(self._run(client, "2026-12-01"))
+        self.assertEqual(client.fetched, ["pw01skl10202611/AB"])
+
+    def test_parser_break_is_not_treated_as_no_meeting(self):
+        client = self.FakeClient({"pw01skl10202611/AB": b"<html>changed layout</html>"})
+        self.assertFalse(self._run(client, "2026-12-01"))
+
+    def test_past_months_and_multi_month_ranges_still_fail(self):
+        client = self.FakeClient({})
+        self.assertFalse(self._run(client, "2026-11-03"))
+        self.assertFalse(self._run(client, "2026-11-30", "2026-12-01"))
+        self.assertEqual(client.fetched, [])
