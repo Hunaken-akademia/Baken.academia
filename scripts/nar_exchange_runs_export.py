@@ -45,12 +45,12 @@ def export(data: pd.DataFrame, out=sys.stdout) -> int:
         race_id = date.replace("-", "") + str(int(r.baba_code)).zfill(2) + str(int(r.race_no)).zfill(2)
         title = f"{clean(r.racecourse)} {int(r.race_no)}R {clean(r.race_name)}"
         course = f"{clean(r.surface)}{'' if pd.isna(r.distance_m) else int(r.distance_m)}m {clean(r.direction)}".strip()
-        corners = clean(r.corner_positions).replace("ー", "-")
+        corners = clean(getattr(r, "corner_positions", "")).replace("ー", "-")
         if not re.fullmatch(r"\d{1,2}(?:-\d{1,2}){0,3}", corners):
             corners = ""
         print("\t".join([race_id, clean(r.horse_name), date, title, course, str(int(r.field_size)),
-                         str(int(r.finish_position)), "" if pd.isna(r.popularity) else str(int(r.popularity)),
-                         corners, clean(r.jockey_name).replace(" ", "")]), file=out)
+                         str(int(r.finish_position)), "" if pd.isna(getattr(r, "popularity", None)) else str(int(r.popularity)),
+                         corners, clean(getattr(r, "jockey_name", "")).replace(" ", "")]), file=out)
         count += 1
     print("NAR-EXCHANGE-END", file=out)
     return count
@@ -59,6 +59,7 @@ def export(data: pd.DataFrame, out=sys.stdout) -> int:
 if __name__ == "__main__":
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".nar-dataset")
     data = load(root)
+    print("columns", list(data.columns))
     print("rows", len(data), "dates", data["race_date"].min(), data["race_date"].max())
     print("affiliation top", data["affiliation"].fillna("").astype(str).value_counts().head(25).to_dict())
     sample = data.loc[data["affiliation"].fillna("").astype(str).str.contains(JRA)].head(3)

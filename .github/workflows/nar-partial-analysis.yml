@@ -24,6 +24,7 @@ on:
       - scripts/nar_all_bet_analysis.py
       - tests/test_nar_all_bet_analysis.py
       - scripts/nar_partial_analysis.py
+      - scripts/nar_exchange_runs_export.py
       - scripts/nar_live_model.py
       - scripts/nar_full_revalidation.py
       - scripts/nar_condition_validation.py
