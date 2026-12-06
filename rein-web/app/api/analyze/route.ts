@@ -35,6 +35,7 @@ import {
   snapshotTtlSeconds,
 } from "@/lib/analysis-cache";
 import { fetchSource } from "@/lib/source-fetch";
+import { pastPerformanceRows } from "@/lib/past-rows";
 import { ageTypeFromText } from "@/lib/odds-trends";
 import { captureOddsTrends } from "@/lib/odds-trends-server";
 import {
@@ -166,16 +167,6 @@ function runningStyle(detail: string) {
             ? "差し"
             : "追込";
   return { style, earlyPosition, recentPositions };
-}
-
-function pastPerformanceRows(html: string) {
-  const table =
-    html.match(
-      /<table[^>]*id=["']denma_past["'][^>]*>([\s\S]*?)<\/table>/i,
-    )?.[1] || "";
-  return [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)]
-    .map((match) => match[1])
-    .filter((row) => /hr-denma__passing/.test(row));
 }
 
 function paceAdjustment(style: string, pace: string) {
@@ -508,11 +499,13 @@ async function analyze(request: NextRequest) {
         ...(history.horseJockey ? pairFactors(history.horseJockey[`${horseId}|${jockeyId}`]) : []),
         ...pedigreeFactors(history, lineage.sire, surface, distanceM),
       ];
-      const detailSlice = detailText.slice(
-        Math.max(0, detailText.lastIndexOf(name)),
-        detailText.lastIndexOf(name) + 900,
-      );
-      const styleProfile = runningStyle(pastRows[number - 1] || detailSlice);
+      const nameAt = detailText.lastIndexOf(name);
+      const detailSlice = nameAt >= 0 ? detailText.slice(nameAt, nameAt + 900) : "";
+      // The text fallback is only for a page without the per-runner table. When the
+      // table is there, a runner without Japanese passing orders stays 自在 instead of
+      // borrowing another horse's text.
+      const pastRow = pastRows.length ? pastRows[number - 1] ?? "" : detailSlice;
+      const styleProfile = runningStyle(pastRow);
       const style = styleProfile.style;
       const historical = scoreHistory(history, {
         horseId,
@@ -592,7 +585,7 @@ async function analyze(request: NextRequest) {
         trainer,
         earlyPosition: styleProfile.earlyPosition,
         recentPositions: styleProfile.recentPositions,
-        mapPositions: extractMapPositions(pastRows[number - 1] || ""),
+        mapPositions: extractMapPositions(pastRows[number - 1] ?? ""),
         paceAdjustment: 0,
         horseId,
         jockeyId,
