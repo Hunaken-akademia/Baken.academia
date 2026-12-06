@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Horse } from "@/lib/horse-types";
 import type { RaceContextData } from "@/lib/race-context-types";
-import { daysBetween } from "@/lib/previous-run";
+import { daysBetween, type PreviousRun } from "@/lib/previous-run";
 import { raceSurface, type TrendGroup } from "@/lib/race-day-trends";
 import { useFreeMode } from "@/components/free-mode";
 
@@ -45,7 +45,16 @@ function Pending({ loading, error, retry }: { loading: boolean; error?: string; 
 }
 
 export function PreviousRaceComparison({ horse, race }: { horse: Horse; race: Race }) {
-  const state = useRaceContext(race), previous = state.data?.previousRuns[horse.number];
+  const state = useRaceContext(race), listed = state.data?.previousRuns[horse.number];
+  // 外国調教馬は日本の出馬表に海外の走りが載らないので、より新しい海外の走りがあればそちらを前走にする。
+  const abroad = horse.overseas?.runs[0];
+  const previous: PreviousRun | undefined = abroad && (!listed || abroad.date > listed.date) ? {
+    date: abroad.date, venue: abroad.venue, raceName: abroad.raceName, surface: abroad.surface || undefined,
+    distanceM: abroad.distanceM ?? undefined, going: abroad.going || undefined,
+    // 海外の騎手名は短縮表記（例「ビュイッ」）なので、乗り替わりの判定には使わない。
+    weightCarried: abroad.weightCarried ?? undefined, finish: abroad.finish ?? undefined, result: abroad.result || undefined,
+    fieldSize: abroad.fieldSize ?? undefined,
+  } : listed ?? undefined;
   const venue = race.title.match(/^(.*?)(?:\s*\d+R)/)?.[1]?.trim();
   const distance = Number(race.course.match(/(\d{3,4})m/)?.[1]) || undefined;
   const currentCarried = weight(horse.weightCarried), currentWeight = weight(horse.weight);
