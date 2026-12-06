@@ -3,9 +3,11 @@
 // the race's past-edition trend buckets (lib/graded-trends.ts).
 import type { Horse } from "./horse-types";
 import { baselineRate, isStrong, top3Rate, type GradedTrend, type TrendRecord } from "./graded-trends";
+import { gradeLevel } from "./nar-exchange-runs";
 
 type Run = NonNullable<Horse["recent"]>["runs"][number];
-const GRADED = new Set(["G1", "G2", "G3"]);
+// 地方の交流重賞（JpnI〜III）も重賞として扱う（lib/nar-exchange-runs.ts）。
+const GRADED = new Set(["G1", "G2", "G3", "JpnI", "JpnII", "JpnIII"]);
 const ageBucket = (a: number) => a <= 3 ? "3歳" : a === 4 ? "4歳" : a === 5 ? "5歳" : a === 6 ? "6歳" : "7歳以上";
 const finishBucket = (f: number) => f === 1 ? "前走1着" : f <= 3 ? "前走2〜3着" : f <= 5 ? "前走4〜5着" : "前走6着以下";
 const weightBucket = (w: number) => w <= 459 ? "459kg以下" : w <= 479 ? "460〜479kg" : w <= 499 ? "480〜499kg" : "500kg以上";
@@ -35,13 +37,14 @@ export function runnerBuckets(horse: Horse, raceDate: string): Record<string, st
   const rides = horse.parameterFactors?.find(f => f.label === "騎手相性")?.samples;
   return {
     "前走のレース": prev?.[1] ?? null,
-    "前走の格": prev ? prev[2] === "G1" ? "前走G1" : prev[2] === "G2" ? "前走G2" : "前走G3以下" : null,
+    "前走の格": prev ? gradeLevel(prev[2]) === 1 ? "前走G1" : gradeLevel(prev[2]) === 2 ? "前走G2" : "前走G3以下" : null,
     "前走の着順": prev && prev[3] !== null ? finishBucket(prev[3]) : null,
     "前走からの間隔": days === null ? null : days <= 35 ? "中4週以内" : days <= 70 ? "中5〜9週" : "中10週以上",
     "年齢": horse.age ? ageBucket(horse.age) : null,
     "性別": horse.sex ? horse.sex === "牝" ? "牝馬" : "牡馬・セン馬" : null,
     "GI勝ちの実績": horse.recent ? horse.recent.g1 > 0 ? "GI勝ちあり" : "GI勝ちなし" : null,
-    "騎手": prev && horse.jockeyId ? prev[6] === horse.jockeyId ? "前走と同じ騎手" : "乗り替わり" : null,
+    // 地方の走りは騎手IDが中央と違うので名前で比べる（"name:戸崎圭太"）。
+    "騎手": prev && horse.jockeyId ? (prev[6].startsWith("name:") ? prev[6].slice(5) === (horse.jockey ?? "").replace(/\s+/g, "") : prev[6] === horse.jockeyId) ? "前走と同じ騎手" : "乗り替わり" : null,
     "騎手との相性": typeof rides === "number" ? rides === 0 ? "初コンビ" : rides <= 2 ? "2〜3戦目" : "4戦目以上" : null,
     "枠別": horse.gate ? `${horse.gate}枠` : null,
     "馬体重": horse.weight ? weightBucket(horse.weight) : null,

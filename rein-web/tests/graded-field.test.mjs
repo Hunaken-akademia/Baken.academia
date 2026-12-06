@@ -5,7 +5,8 @@ import ts from 'typescript';
 const compile=n=>ts.transpileModule(readFileSync(new URL(`../lib/${n}.ts`,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
 const uri=c=>'data:text/javascript;base64,'+Buffer.from(c).toString('base64');
 const trends=uri(compile('graded-trends'));
-const {checkItems,checklist,longshots,popularityReach,runnerBuckets,speedTable}=await import(uri(compile('graded-field').replace('"./graded-trends"',JSON.stringify(trends))));
+const narRuns=uri(compile('nar-exchange-runs'));
+const {checkItems,checklist,longshots,popularityReach,runnerBuckets,speedTable}=await import(uri(compile('graded-field').replace('"./graded-trends"',JSON.stringify(trends)).replace('"./nar-exchange-runs"',JSON.stringify(narRuns))));
 // 人気別: 23 placed of 141 runners, baseline 16.3%; strong = 20.4% or more with 5+ runners.
 const trend={editions:7,sections:[
   {title:'人気別',note:'',rows:[{label:'1番人気',record:[5,1,1,0]},{label:'10番人気以下',record:[0,0,1,60]},{label:'4〜6番人気',record:[2,5,8,58]}]},
@@ -46,4 +47,12 @@ test('speed table stars by graded average; longshots need popularity 5+ and two 
   assert.match(picks[0].reasons[0],/傾向チェック3項目（上がり3位内・4歳・中10週以上）/);
   assert.match(picks[0].reasons[2],/騎手Aとは1-1-0-1/);
   assert.deepEqual(popularityReach(trend),[2,9,12]);
+});
+
+test('地方の交流重賞が前走のとき：格は JpnI を GI 扱い、騎手は名前で比べる', () => {
+  const horse={number:1,jockeyId:'5386',jockey:'戸崎 圭太',recent:{g1:0,runs:[['2026-09-30','日本テレビ盃','JpnII',1,null,3,'name:戸崎圭太'],['2026-07-01','帝王賞','JpnI',1,null,3,'name:別の騎手']]}};
+  const b=runnerBuckets(horse,'2026-12-06');
+  assert.equal(b['前走のレース'],'日本テレビ盃');assert.equal(b['前走の格'],'前走G2');assert.equal(b['騎手'],'前走と同じ騎手');assert.equal(b['前走からの間隔'],'中5〜9週');
+  const other=runnerBuckets({...horse,recent:{g1:0,runs:[horse.recent.runs[1]]}},'2026-12-06');
+  assert.equal(other['前走の格'],'前走G1');assert.equal(other['騎手'],'乗り替わり');
 });

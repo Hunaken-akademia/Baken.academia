@@ -78,6 +78,12 @@ test('sire progeny rows compare today\'s distance band with all progeny and wait
  const ranked=narRank({profile:sires,model},[{...horse(1),sire:"St Mark's Basilica"},horse(2)],context);
  assert.equal(ranked.find(h=>h.number===1).historyFactors.find(f=>f.label==='血統適性').baseline,30);
 });
+test('地方の結果から通過順と騎手を拾う（中央の近走に足す用）。形の違う通過順は捨てる',()=>{
+ const row=(n,finish,corner,jockey)=>`<tr class="tBorder"><td class="a">${finish}</td><td class="c">${n}</td><td class="horseName">馬${n}</td><td class="jockeyName"><a href="#">${jockey}（JRA）</a></td><td class="n">${corner}</td><td class="o">1</td><td class="p">1.2</td></tr>`;
+ const r=parseNarResult(`<section class="gradeTable">${row(1,1,'３-３-３-３','戸崎圭太')+row(2,2,'','川田将雅')+row(3,3,'中止','騎手')}</section>`);
+ assert.equal(r.finishers[0].corners,'3-3-3-3');assert.equal(r.finishers[0].jockey,'戸崎圭太');
+ assert.equal(r.finishers[1].corners,undefined);assert.equal(r.finishers[2].corners,undefined);
+});
 test('result popularity uses exact class o, not gate; cancelled runners separate',()=>{
  const row=(n,finish)=>`<tr class="tBorder"><td class="a">${finish}</td><td class="b courseNum">8</td><td class="c">${n}</td><td class="horseName">馬${n}</td><td class="o popularNum">2</td><td class="p">3.4</td></tr>`;
  const r=parseNarResult(`<section class="gradeTable">${row(1,1)+row(2,'取消')}</section><div class="twoRefundTable"><tr><td class="title">単勝</td><td class="a">1</td><td class="refundMoney">340円</td><td class="c">2人気</td></tr></div>`);
