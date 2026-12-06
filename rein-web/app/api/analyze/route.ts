@@ -498,7 +498,9 @@ async function analyze(request: NextRequest) {
         const key = narRaceKey(narRaceId);
         if (!key) return;
         try {
-          const page = await fetchCachedSource(narUrl("RaceMarkTable", key.date, key.code, key.number), "地方の近走結果", true, 30 * 24 * 60 * 60);
+          // 当日の結果ページは馬ごとの通過順がまだ空のことがある。数日以内のレースは短く持って取り直す。
+          const recent = Date.now() - Date.parse(key.date + "T00:00:00+09:00") < 3 * 86400_000;
+          const page = await fetchCachedSource(narUrl("RaceMarkTable", key.date, key.code, key.number), "地方の近走結果", true, recent ? 6 * 60 * 60 : 30 * 24 * 60 * 60);
           const corners = new Map(parseNarResult(page.body, narRaceId).finishers.flatMap((f) => "corners" in f && f.corners ? [[f.name, f.corners] as const] : []));
           for (const runs of narRuns.values()) for (const run of runs) if (run.race_id === narRaceId && !run.corners) run.corners = corners.get(run.horse_name) ?? null;
         } catch (error) {
