@@ -4,8 +4,10 @@
 中央のレース画面の近走・通過順に使う（rein-web/lib/nar-exchange-runs.ts）。
 """
 from __future__ import annotations
+import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 import pandas as pd
 
@@ -31,7 +33,52 @@ def load(root: Path) -> pd.DataFrame:
     return data.drop_duplicates(["race_date", "baba_code", "race_no", "horse_name"], keep="last")
 
 
-def export(data: pd.DataFrame, out=sys.stdout) -> int:
+def race_url(date: str, baba_code, race_no) -> str:
+    return ("https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?"
+            f"k_raceDate={date.replace('-', '/')}&k_babaCode={int(baba_code)}&k_raceNo={int(race_no)}")
+
+
+def fetch_corners(picked: pd.DataFrame, cache: Path, budget_minutes: float) -> dict[tuple[str, str], tuple[str, str]]:
+    """保存分に通過順が無いので、該当レースの結果ページだけを3〜4秒おきに読み直す。"""
+    import asyncio
+    import time
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from baken_academia.nar_backfill import PoliteNarClient, parse_result_page
+
+    races = picked.drop_duplicates(["race_date", "baba_code", "race_no"])
+    found: dict[tuple[str, str], tuple[str, str]] = {}
+
+    async def run() -> None:
+        started, failed = time.monotonic(), 0
+        async with PoliteNarClient(cache, 3.0, 4.0) as client:
+            for i, r in enumerate(races.itertuples(), 1):
+                if time.monotonic() - started > budget_minutes * 60:
+                    print(f"[corners] budget reached at {i - 1}/{len(races)}", flush=True)
+                    break
+                url = race_url(str(r.race_date)[:10], r.baba_code, r.race_no)
+                try:
+                    rows = parse_result_page(await client.fetch(url), url)
+                except Exception as exc:  # noqa: BLE001 - 1ページの失敗で全体を止めない
+                    failed += 1
+                    print(f"[corners] skip {url}: {exc}", flush=True)
+                    continue
+                for row in rows:
+                    corners = unicodedata.normalize("NFKC", clean(row.get("corner_positions"))).replace("ー", "-").replace(" ", "")
+                    found[(url, clean(row.get("horse_name")))] = (corners, clean(row.get("jockey_name")).replace(" ", ""))
+                if i % 100 == 0:
+                    print(f"[corners] {i}/{len(races)} pages, failed {failed}", flush=True)
+        print(f"[corners] done pages={len(races)} failed={failed} runners={len(found)}", flush=True)
+
+    asyncio.run(run())
+    return found
+
+
+def pick(data: pd.DataFrame) -> pd.DataFrame:
+    jra = data["affiliation"].fillna("").astype(str).str.contains(JRA)
+    return data.loc[jra & data["finish_position"].notna()]
+
+
+def export(data: pd.DataFrame, out=sys.stdout, corners_from: dict | None = None) -> int:
     data = data.copy()
     data["race_key"] = data["race_date"].astype(str) + "|" + data["baba_code"].astype(str) + "|" + data["race_no"].astype(str)
     field = data.groupby("race_key")["horse_name"].transform("count")
@@ -46,11 +93,17 @@ def export(data: pd.DataFrame, out=sys.stdout) -> int:
         title = f"{clean(r.racecourse)} {int(r.race_no)}R {clean(r.race_name)}"
         course = f"{clean(r.surface)}{'' if pd.isna(r.distance_m) else int(r.distance_m)}m {clean(r.direction)}".strip()
         corners = clean(getattr(r, "corner_positions", "")).replace("ー", "-")
+        jockey = clean(getattr(r, "jockey_name", "")).replace(" ", "")
+        if corners_from is not None:
+            got = corners_from.get((race_url(date, r.baba_code, r.race_no), clean(r.horse_name)))
+            if got:
+                corners = corners or got[0]
+                jockey = jockey or got[1]
         if not re.fullmatch(r"\d{1,2}(?:-\d{1,2}){0,3}", corners):
             corners = ""
         print("\t".join([race_id, clean(r.horse_name), date, title, course, str(int(r.field_size)),
                          str(int(r.finish_position)), "" if pd.isna(getattr(r, "popularity", None)) else str(int(r.popularity)),
-                         corners, clean(getattr(r, "jockey_name", "")).replace(" ", "")]), file=out)
+                         corners, jockey]), file=out)
         count += 1
     print("NAR-EXCHANGE-END", file=out)
     return count
@@ -64,4 +117,7 @@ if __name__ == "__main__":
     print("affiliation top", data["affiliation"].fillna("").astype(str).value_counts().head(25).to_dict())
     sample = data.loc[data["affiliation"].fillna("").astype(str).str.contains(JRA)].head(3)
     print("sample", sample.to_dict("records"))
-    print("exported", export(data))
+    corners_from = None
+    if os.environ.get("NAR_FETCH_CORNERS") == "1":
+        corners_from = fetch_corners(pick(data), Path(".nar-corner-cache"), float(os.environ.get("NAR_CORNER_BUDGET_MINUTES", "150")))
+    print("exported", export(data, corners_from=corners_from))
