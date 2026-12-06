@@ -2462,6 +2462,28 @@ function MarketReinPanel({ horse, horses }: { horse: Horse; horses: Horse[] }) {
   );
 }
 
+// 外国調教馬の海外を含む近走。日本の出馬表に載らない分を補う表示で、指数・脚質には使っていない。
+function OverseasRuns({ record }: { record: NonNullable<Horse["overseas"]> }) {
+  const grade = (value: string) => ({ G1: "GI", G2: "GII", G3: "GIII" } as Record<string, string>)[value] ?? value;
+  return (
+    <div className="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/[.05] px-3 py-2">
+      <p className="text-xs font-bold text-amber-200">海外を含む近走（外国調教馬）</p>
+      <ul className="mt-1 space-y-1 text-sm text-slate-200">
+        {record.runs.map((run) => (
+          <li key={`${run.date}:${run.raceName}`} className="leading-6">
+            <span className="text-slate-400">{run.date.replaceAll("-", "/")}</span>{" "}
+            {run.venue} {run.raceName}{run.grade ? `（${grade(run.grade)}）` : ""}{" "}
+            <strong className={run.finish !== null && run.finish <= 3 ? "text-amber-200" : ""}>{run.finish !== null ? `${run.finish}着` : run.result || "着順未取得"}</strong>
+            {run.fieldSize ? <span className="text-slate-400"> / {run.fieldSize}頭</span> : null}
+            <span className="block text-xs text-slate-400">{run.surface}{run.distanceM ? `${run.distanceM}m` : ""}{run.going ? `・${run.going}` : ""}{run.jockey ? `・${run.jockey}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] leading-5 text-slate-500">海外の走りは通過順が無いため、脚質・展開予想・指数には入れていません。出典：netkeiba</p>
+    </div>
+  );
+}
+
 function HorseDetails({ horse, data }: { horse: Horse; data: Analysis }) {
   const free = useFreeMode();
   const horses = data.horses;
@@ -2526,6 +2548,7 @@ function HorseDetails({ horse, data }: { horse: Horse; data: Analysis }) {
           }
         />
       </div>
+      {horse.overseas?.runs.length ? <OverseasRuns record={horse.overseas} /> : null}
       {horse.recentPositions?.length ? (
         <div className="mt-3 rounded-lg border border-slate-800 bg-black/10 px-3 py-2">
           <p className="text-xs text-slate-500">直近の通過順位</p>

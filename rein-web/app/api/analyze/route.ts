@@ -37,6 +37,8 @@ import {
   snapshotTtlSeconds,
 } from "@/lib/analysis-cache";
 import { fetchSource } from "@/lib/source-fetch";
+import { pastPerformanceRows } from "@/lib/past-rows";
+import { isForeignTrainedId, overseasUrl, parseOverseasRuns, type OverseasRecord } from "@/lib/overseas-runs";
 import { ageTypeFromText } from "@/lib/odds-trends";
 import { captureOddsTrends } from "@/lib/odds-trends-server";
 import {
@@ -96,6 +98,30 @@ async function fetchCachedSource(
     );
   }
   return { body, fetchedAt };
+}
+
+// 外国調教馬の近走（海外を含む）。取れなくても予想は止めず、その馬の欄を出さないだけにする。
+// 失敗は保存しないので、次の読み込みでまた取りにいく。
+async function loadOverseasRecord(horseId: string, raceDate: string): Promise<OverseasRecord | null> {
+  const key = `overseas-v1:${horseId}:${raceDate}`;
+  try {
+    const cached = await sharedCache.get(key);
+    if (typeof cached === "string") return JSON.parse(cached) as OverseasRecord;
+  } catch (error) {
+    console.error("REIN overseas cache read failed", error instanceof Error ? error.message : "unknown");
+  }
+  const body = await Promise.race([
+    fetchSource(overseasUrl(horseId), "海外成績", true),
+    new Promise<string>((resolve) => setTimeout(() => resolve(""), 8_000)),
+  ]);
+  if (!/db_h_race_results/.test(body)) return null;
+  const record: OverseasRecord = { source: "netkeiba", fetchedAt: new Date().toISOString(), runs: parseOverseasRuns(body, raceDate) };
+  try {
+    await sharedCache.set(key, JSON.stringify(record), { ttl: 12 * 60 * 60, tags: ["rein-source"], name: "REIN source: 海外成績" });
+  } catch (error) {
+    console.error("REIN overseas cache write failed", error instanceof Error ? error.message : "unknown");
+  }
+  return record;
 }
 
 // A card that is not published yet is an expected, deterministic state, not an upstream
@@ -172,16 +198,6 @@ function runningStyle(detail: string, positions?: string[]) {
             ? "差し"
             : "追込";
   return { style, earlyPosition, recentPositions };
-}
-
-function pastPerformanceRows(html: string) {
-  const table =
-    html.match(
-      /<table[^>]*id=["']denma_past["'][^>]*>([\s\S]*?)<\/table>/i,
-    )?.[1] || "";
-  return [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)]
-    .map((match) => match[1])
-    .filter((row) => /hr-denma__passing/.test(row));
 }
 
 function paceAdjustment(style: string, pace: string) {
@@ -493,6 +509,14 @@ async function analyze(request: NextRequest) {
       console.error("REIN NAR runs read failed", error instanceof Error ? error.message : "unknown");
     }
 
+    const foreignIds = [...new Set(cardRows
+      .map((row) => cleanId(row.html.match(/directory\/horse\/(\d+)/)?.[1]))
+      .filter(isForeignTrainedId))].slice(0, 10);
+    const overseas = new Map(
+      (await Promise.all(foreignIds.map(async (id) => [id, await loadOverseasRecord(id, raceDate)] as const)))
+        .filter((entry): entry is readonly [string, OverseasRecord] => !!entry[1]?.runs.length),
+    );
+
     const marketIssues = new Set<number>();
     const raw = cardRows.map((row) => {
       const cells = row.cells;
@@ -538,17 +562,17 @@ async function analyze(request: NextRequest) {
         ...(history.horseJockey ? pairFactors(history.horseJockey[`${horseId}|${jockeyId}`]) : []),
         ...pedigreeFactors(history, lineage.sire, surface, distanceM),
       ];
-      const detailSlice = detailText.slice(
-        Math.max(0, detailText.lastIndexOf(name)),
-        detailText.lastIndexOf(name) + 900,
-      );
-      const pastSource = pastRows[number - 1] || detailSlice;
+      const nameAt = detailText.lastIndexOf(name);
+      const detailSlice = nameAt >= 0 ? detailText.slice(nameAt, nameAt + 900) : "";
+      // The text fallback is only for a page without the per-runner table. When the
+      // table is there, a runner without Japanese passing orders stays 自在 instead of
+      // borrowing another horse's text.
+      const pastRow = pastRows.length ? pastRows[number - 1] ?? "" : detailSlice;
       const localRuns = narRuns.get(name) ?? [];
-      const yahooPositions = detailPositions(pastSource);
       const mergedPositions = localRuns.length
-        ? mergePositions(yahooPositions, history.horseRecent?.[horseId]?.runs ?? [], localRuns, raceDate)
+        ? mergePositions(detailPositions(pastRow), history.horseRecent?.[horseId]?.runs ?? [], localRuns, raceDate)
         : null;
-      const styleProfile = runningStyle(pastSource, mergedPositions ?? undefined);
+      const styleProfile = runningStyle(pastRow, mergedPositions ?? undefined);
       const recentRuns = mergeRecentRuns(history.horseRecent?.[horseId], localRuns, raceDate);
       const style = styleProfile.style;
       const historical = scoreHistory(history, {
@@ -625,11 +649,12 @@ async function analyze(request: NextRequest) {
         pedigree,
         ...lineage,
         ...(recentRuns ? { recent: recentRuns } : {}),
+        ...(overseas.has(horseId) ? { overseas: overseas.get(horseId) } : {}),
         jockey,
         trainer,
         earlyPosition: styleProfile.earlyPosition,
         recentPositions: styleProfile.recentPositions,
-        mapPositions: mergedPositions ?? extractMapPositions(pastRows[number - 1] || ""),
+        mapPositions: mergedPositions ?? extractMapPositions(pastRows[number - 1] ?? ""),
         paceAdjustment: 0,
         horseId,
         jockeyId,
