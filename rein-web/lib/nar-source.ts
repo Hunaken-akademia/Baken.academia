@@ -113,9 +113,16 @@ export function parseNarCard(html: string, raceId: string) {
   if (!horses.length || new Set(horses.map(h=>h.number)).size!==horses.length || horses.some(h=>h.gate<1||h.gate>8)) throw new Error("地方出走表を安全に読み取れませんでした");
   return {race:{raceId,title:`${key.venue} ${key.number}R ${raceName}`,course,condition:going,start,startsAt:Date.parse(`${key.date}T${start}:00+09:00`),updated:"",league:"nar" as const},horses,scratched,context:{racecourse:key.venue,surface,distanceM:distance,going,code:key.code,date:key.date}};
 }
+// 通過順と騎手。中央のレースで「地方の走り」として近走に足すときに使う（rein_nar_runs）。
+// 通過順は「3-3-2-1」の形だけ残す（全角や空欄、競走中止の印は捨てる）。
+function narRunExtras(row: string) {
+  const corners = cell(row,"n").normalize("NFKC").replace(/\s+/g,"");
+  const jockey = narText(contents(row,"td","jockeyName")[0] ?? "").split("（")[0].replace(/\s+/g,"");
+  return {...(/^\d{1,2}(?:-\d{1,2}){0,3}$/.test(corners)?{corners}:{}),...(jockey?{jockey}:{})};
+}
 export function parseNarResult(html: string, raceId?: string) {
   const grade = contents(html,"section","gradeTable")[0] ?? "";
-  const rows = contents(grade,"tr","tBorder").map(row=>({number:Number(cell(row,"c")),finish:Number(cell(row,"a")),status:cell(row,"a"),name:cell(row,"horseName"),odds:Number(cell(row,"p")),popularity:Number(cell(row,"o"))})).filter(r=>r.number>0);
+  const rows = contents(grade,"tr","tBorder").map(row=>({number:Number(cell(row,"c")),finish:Number(cell(row,"a")),status:cell(row,"a"),name:cell(row,"horseName"),odds:Number(cell(row,"p")),popularity:Number(cell(row,"o")),...narRunExtras(row)})).filter(r=>r.number>0);
   if (rows.length && raceId) raceHeading(html, raceId);
   const finishers = rows.filter(r=>r.finish>0).sort((a,b)=>a.finish-b.finish);
   const scratched = rows.filter(r=>/取消|除外/.test(r.status)).map(r=>r.number);

@@ -237,6 +237,12 @@ Deno.serve(async req => {
    for (const row of rows) if (!byRace.has(row.race_id) || row.slot === "live") byRace.set(row.race_id,row);
    return json({races:[...byRace.values()].map((r:any)=>({raceId:r.race_id,title:r.title??"",start:r.start??"",horses:(Array.isArray(r.horses)?r.horses:[]).map((h:any)=>({number:h.number,name:typeof h.name==="string"?h.name:"",horseId:typeof h.horseId==="string"?h.horseId:null,jockey:typeof h.jockey==="string"?h.jockey:"",jockeyId:typeof h.jockeyId==="string"?h.jockeyId:null}))}))});
   }
+  if (action === "nar-runs") {
+   // Read-only: 地方の出走記録（rein_nar_runs）を、中央の出走馬の名前から引く。近走・通過順の補足用。
+   if ((who !== "production" && who !== "preview") || !dateValid(b.before) || !Array.isArray(b.names) || b.names.length < 1 || b.names.length > 18 || b.names.some((n:unknown)=>typeof n!=="string"||!n||n.length>40)) return json({error:"Invalid nar-runs request"},400);
+   const runs = checked(await admin.rpc("rein_nar_runs_for",{p_names:b.names,p_before:b.before}));
+   return json({runs});
+  }
   if (action === "history") {
    if (!raceIdValid(b.raceId)) return json({error:"Invalid race"},400);
    const league=b.league??"jra";

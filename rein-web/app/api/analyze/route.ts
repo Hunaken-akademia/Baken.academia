@@ -25,6 +25,8 @@ import {
 import { selectPicks } from "@/lib/marks";
 import { buildRaceConfidence, type RaceConfidence } from "@/lib/race-confidence";
 import { extractMapPositions } from "@/lib/corner-reference";
+import { groupNarRuns, mergePositions, mergeRecentRuns, type NarRun } from "@/lib/nar-exchange-runs";
+import { narRaceKey, narUrl, parseNarResult } from "@/lib/nar-source";
 import jraReferenceData from "@/lib/jra-condition-reference.json";
 import { jraReferenceForRace, type JraReferenceData } from "@/lib/jra-reference";
 import {
@@ -134,10 +136,14 @@ const tableRows = (html: string, minimumCells = 7) =>
     }))
     .filter((row) => row.cells.length >= minimumCells);
 
-function runningStyle(detail: string) {
-  const recentPositions = [...detail.matchAll(/\b\d{1,2}(?:-\d{1,2}){1,3}\b/g)]
+function detailPositions(detail: string) {
+  return [...detail.matchAll(/\b\d{1,2}(?:-\d{1,2}){1,3}\b/g)]
     .map((match) => match[0])
     .slice(0, 5);
+}
+
+function runningStyle(detail: string, positions?: string[]) {
+  const recentPositions = positions ?? detailPositions(detail);
   const earlyPositions = recentPositions.map((value) => {
     const positions = value.split("-").map(Number);
     return positions.length >= 2
@@ -463,6 +469,30 @@ async function analyze(request: NextRequest) {
       );
     }
 
+    // 地方の走り（交流重賞など）。中央の過去走には入っていないので、保存済みの地方の結果から馬名で引く。
+    // 取れなければ今までどおり中央の走りだけで進める。
+    let narRuns = new Map<string, NarRun[]>();
+    try {
+      const names = [...new Set(cardRows.map((row) => horseName(row.cells[2])).filter(Boolean))].slice(0, 18);
+      if (names.length && /^20\d{2}-\d{2}-\d{2}$/.test(raceDate))
+        narRuns = groupNarRuns((await serverData<{ runs?: NarRun[] }>("nar-runs", { names, before: raceDate })).runs ?? []);
+      // 2026-12-06 より前に保存した地方の結果には通過順が無い。近5走に入る分だけ、地方の公式結果から拾い直す（30日キャッシュ）。
+      const missing = [...new Set([...narRuns.values()].flatMap((runs) => runs.slice(0, 5)).filter((run) => !run.corners).map((run) => run.race_id))].slice(0, 12);
+      await Promise.all(missing.map(async (narRaceId) => {
+        const key = narRaceKey(narRaceId);
+        if (!key) return;
+        try {
+          const page = await fetchCachedSource(narUrl("RaceMarkTable", key.date, key.code, key.number), "地方の近走結果", true, 30 * 24 * 60 * 60);
+          const corners = new Map(parseNarResult(page.body, narRaceId).finishers.flatMap((f) => "corners" in f && f.corners ? [[f.name, f.corners] as const] : []));
+          for (const runs of narRuns.values()) for (const run of runs) if (run.race_id === narRaceId && !run.corners) run.corners = corners.get(run.horse_name) ?? null;
+        } catch (error) {
+          console.error("REIN NAR corner read failed", error instanceof Error ? error.message : "unknown");
+        }
+      }));
+    } catch (error) {
+      console.error("REIN NAR runs read failed", error instanceof Error ? error.message : "unknown");
+    }
+
     const marketIssues = new Set<number>();
     const raw = cardRows.map((row) => {
       const cells = row.cells;
@@ -512,7 +542,14 @@ async function analyze(request: NextRequest) {
         Math.max(0, detailText.lastIndexOf(name)),
         detailText.lastIndexOf(name) + 900,
       );
-      const styleProfile = runningStyle(pastRows[number - 1] || detailSlice);
+      const pastSource = pastRows[number - 1] || detailSlice;
+      const localRuns = narRuns.get(name) ?? [];
+      const yahooPositions = detailPositions(pastSource);
+      const mergedPositions = localRuns.length
+        ? mergePositions(yahooPositions, history.horseRecent?.[horseId]?.runs ?? [], localRuns, raceDate)
+        : null;
+      const styleProfile = runningStyle(pastSource, mergedPositions ?? undefined);
+      const recentRuns = mergeRecentRuns(history.horseRecent?.[horseId], localRuns, raceDate);
       const style = styleProfile.style;
       const historical = scoreHistory(history, {
         horseId,
@@ -587,12 +624,12 @@ async function analyze(request: NextRequest) {
         weightChange: change,
         pedigree,
         ...lineage,
-        ...(history.horseRecent?.[horseId] ? { recent: history.horseRecent[horseId] } : {}),
+        ...(recentRuns ? { recent: recentRuns } : {}),
         jockey,
         trainer,
         earlyPosition: styleProfile.earlyPosition,
         recentPositions: styleProfile.recentPositions,
-        mapPositions: extractMapPositions(pastRows[number - 1] || ""),
+        mapPositions: mergedPositions ?? extractMapPositions(pastRows[number - 1] || ""),
         paceAdjustment: 0,
         horseId,
         jockeyId,
