@@ -116,6 +116,36 @@ Deno.serve(async req => {
     const upload = checked(await admin.storage.from("baken-archive").createSignedUploadUrl(`${prefix}/${b.sha}.json.gz`,{upsert:true}));
     return json({signed_url:upload.signedUrl});
    }
+   if (action === "import-nar-exchange-runs") {
+    // 中央所属馬の地方での走り（8年分の保存結果から）。新しい行は足し、既にある行は通過順・騎手が空のときだけ埋める。
+    const okText = (v: unknown, max: number) => v === null || (typeof v === "string" && v.length <= max);
+    const okInt = (v: unknown) => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 99);
+    const rows = b.rows;
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > 1000 || rows.some((r:any)=>!r || typeof r !== "object"
+      || typeof r.race_id !== "string" || !/^\d{12}$/.test(r.race_id) || typeof r.horse_name !== "string" || !r.horse_name || r.horse_name.length > 40
+      || !dateValid(r.race_date) || !okText(r.title,120) || !okText(r.course,40) || !okInt(r.field_size) || !okInt(r.finish) || !okInt(r.popularity)
+      || !(r.corners === null || (typeof r.corners === "string" && /^\d{1,2}(?:-\d{1,2}){0,3}$/.test(r.corners))) || !okText(r.jockey,30)))
+     return json({error:"Invalid rows"},400);
+    const clean = rows.map((r:any)=>({race_id:r.race_id,horse_name:r.horse_name,race_date:r.race_date,title:r.title,course:r.course,field_size:r.field_size,finish:r.finish,popularity:r.popularity,corners:r.corners,jockey:r.jockey}));
+    checked(await admin.from("rein_nar_runs").upsert(clean,{onConflict:"race_id,horse_name",ignoreDuplicates:true}));
+    let filled = 0;
+    const withExtras = clean.filter((r:any)=>r.corners || r.jockey);
+    const ids = [...new Set(withExtras.map((r:any)=>r.race_id))];
+    for (let i = 0; i < ids.length; i += 200) {
+     const existing = checked(await admin.from("rein_nar_runs").select("race_id,horse_name,corners,jockey").in("race_id",ids.slice(i,i+200)));
+     for (const e of existing as any[]) {
+      const r = withExtras.find((x:any)=>x.race_id===e.race_id && x.horse_name===e.horse_name);
+      if (!r) continue;
+      const patch: Record<string,string> = {};
+      if (!e.corners && r.corners) patch.corners = r.corners;
+      if (!e.jockey && r.jockey) patch.jockey = r.jockey;
+      if (!Object.keys(patch).length) continue;
+      checked(await admin.from("rein_nar_runs").update({...patch,updated_at:new Date().toISOString()}).eq("race_id",e.race_id).eq("horse_name",e.horse_name));
+      filled++;
+     }
+    }
+    return json({received:clean.length,filled});
+   }
    if (action !== "publish-nar-analysis") return json({error:"Forbidden action"},403);
    const serialized = JSON.stringify(b.report);
    if (typeof serialized !== "string" || serialized.length > 900_000 || !validNarAnalysis(b.report)) return json({error:"Invalid NAR analysis report"},400);

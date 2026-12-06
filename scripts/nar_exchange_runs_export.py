@@ -109,6 +109,40 @@ def export(data: pd.DataFrame, out=sys.stdout, corners_from: dict | None = None)
     return count
 
 
+def import_rows(lines: list[str], url: str, batch: int = 500) -> None:
+    """書き出した行を rein-server-data に送って rein_nar_runs に入れる（GitHub の OIDC で認証）。"""
+    import json
+    import time
+    import urllib.request
+
+    def num(v: str):
+        return int(v) if v.isdigit() else None
+
+    rows = []
+    for line in lines:
+        p = line.split("\t")
+        rows.append({"race_id": p[0], "horse_name": p[1], "race_date": p[2], "title": p[3] or None, "course": p[4] or None,
+                     "field_size": num(p[5]), "finish": num(p[6]), "popularity": num(p[7]), "corners": p[8] or None, "jockey": p[9][:30] or None})
+    total_filled = 0
+    for i in range(0, len(rows), batch):
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=rein-supabase-archive-v1",
+                                             headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+                token = json.load(urllib.request.urlopen(req, timeout=30))["value"]
+                body = json.dumps({"action": "import-nar-exchange-runs", "rows": rows[i:i + batch]}, ensure_ascii=False).encode()
+                req = urllib.request.Request(url, data=body, headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+                result = json.load(urllib.request.urlopen(req, timeout=120))
+                total_filled += int(result.get("filled", 0))
+                break
+            except Exception as exc:  # noqa: BLE001
+                if attempt == 4:
+                    raise
+                print(f"[import] retry {i}: {exc}", flush=True)
+                time.sleep(5 * (attempt + 1))
+    print(f"[import] sent {len(rows)} rows, filled corners/jockey on {total_filled} existing rows", flush=True)
+
+
 if __name__ == "__main__":
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".nar-dataset")
     data = load(root)
@@ -120,4 +154,10 @@ if __name__ == "__main__":
     corners_from = None
     if os.environ.get("NAR_FETCH_CORNERS") == "1":
         corners_from = fetch_corners(pick(data), Path(".nar-corner-cache"), float(os.environ.get("NAR_CORNER_BUDGET_MINUTES", "150")))
-    print("exported", export(data, corners_from=corners_from))
+    import io
+    buffer = io.StringIO()
+    count = export(data, buffer, corners_from=corners_from)
+    sys.stdout.write(buffer.getvalue())
+    print("exported", count, "with corners", sum(1 for l in buffer.getvalue().splitlines() if l.count("\t") == 9 and l.split("\t")[8]))
+    if os.environ.get("NAR_EXCHANGE_IMPORT_URL"):
+        import_rows([l for l in buffer.getvalue().splitlines() if l.count("\t") == 9], os.environ["NAR_EXCHANGE_IMPORT_URL"])
