@@ -320,12 +320,17 @@ jobs:
     # 中央所属馬の地方での走りを8年分の保存結果から出す（中央の近走に足す、rein_nar_runs 用）。結果はログに出る。
     if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[nar-exchange-runs]')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     permissions:
       contents: read
       id-token: write
     env:
       SUPABASE_BROKER_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-jra-archive"
+      # 保存分に通過順が無いので、該当レース（約1,400）の結果ページを3〜4秒おきに読み直す
+      NAR_FETCH_CORNERS: "1"
+      NAR_CORNER_BUDGET_MINUTES: "150"
+      # 書き出した行をそのまま rein_nar_runs に入れる（rein-server-data の import-nar-exchange-runs）
+      NAR_EXCHANGE_IMPORT_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/rein-server-data"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

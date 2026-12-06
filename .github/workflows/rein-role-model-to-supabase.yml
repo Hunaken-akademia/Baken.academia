@@ -560,23 +560,20 @@ jobs:
           bash scripts/download_supabase_archive.sh
           tar --no-same-owner -xzf .dataset/jra-backfill-result.tar.gz
           test -s data/raw/jra/races-2019-2026.parquet
-      - name: Read JRA horses' NAR runs from the export job log (same commit)
+      - name: Read JRA horses' NAR runs from the latest successful export job log
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 1 60); do
-            run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/nar-partial-analysis.yml/runs?head_sha=${GITHUB_SHA}&per_page=1" --jq '.workflow_runs[0].id // empty')"
-            if [ -n "$run" ]; then
-              job="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/jobs?per_page=100" --jq '.jobs[] | select(.name == "exchange-runs") | "\(.id) \(.status) \(.conclusion)"')"
-              echo "$job"
-              case "$job" in
-                *" completed success") gh api "repos/${GITHUB_REPOSITORY}/actions/jobs/${job%% *}/logs" > .dataset/nar-exchange-log.txt; grep -c . .dataset/nar-exchange-log.txt; exit 0 ;;
-                *" completed "*) echo "export job failed"; exit 1 ;;
-              esac
-            fi
-            sleep 30
+          job=""
+          for run in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/nar-partial-analysis.yml/runs?branch=main&per_page=30" --jq '.workflow_runs[].id'); do
+            job="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/jobs?per_page=100" --jq '.jobs[] | select(.name == "exchange-runs" and .conclusion == "success") | .id')"
+            [ -n "$job" ] && break
           done
-          exit 1
+          test -n "$job"
+          echo "export job ${job}"
+          # gh api refuses logs with terminal escape codes, so read them directly.
+          curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/jobs/${job}/logs" -o .dataset/nar-exchange-log.txt
+          grep -c NAR-EXCHANGE .dataset/nar-exchange-log.txt
       - name: Compare role models with and without NAR runs
         env:
           REIN_HISTORY_PATH: data/raw/jra/races-2019-2026.parquet
