@@ -1,0 +1,168 @@
+name: WAKE bet tab stats (monthly, private bundle)
+
+# WAKE（競艇）の買い目タブの成績を「直近1年」で作り直す（2026-12-08、毎月1日に更新＝オーナー依頼）。
+# trigger.txt に1年の終わりの日（例 2026-11-30）を書いて push すると動く。空なら前の月の末日（日本時間）。
+# コードは暗号化して置き（.github/wake-tabstats/bundle.enc）、鍵・データ・結果の保存は Supabase の関数 github-wake-research が
+# GitHub の OIDC でこのワークフロー・このブランチからの実行だと確かめたときだけ。ログには数字を出さない。
+# 結果は wake_research_results（job bet-tab-stats-monthly、name <run>/tabstats.json）。本番の表への反映は SQL で別に行う。
+on:
+  push:
+    branches: [claude/project-thread-f9lzcn]
+    paths: [.github/wake-tabstats/trigger.txt]
+  workflow_dispatch:
+    inputs:
+      year_end:
+        description: 1年の終わりの日（YYYY-MM-DD）。空なら前の月の末日
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+concurrency:
+  group: wake-tabstats
+  cancel-in-progress: false
+
+env:
+  WAKE_BROKER_URL: https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-wake-research
+  JOB: bet-tab-stats-monthly
+  F: work/research/tabstats-monthly
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    outputs:
+      k_ok: ${{ steps.k.outputs.k_ok }}
+      ys: ${{ steps.d.outputs.ys }}
+      ye: ${{ steps.d.outputs.ye }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libarchive-dev >/dev/null
+      - name: Dates
+        id: d
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime as dt, os, re
+          v = os.environ.get('IN_END', '').strip() or open('.github/wake-tabstats/trigger.txt').read().strip()
+          if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', v or ''):
+              today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
+              v = (today.replace(day=1) - dt.timedelta(days=1)).isoformat()
+          e = dt.date.fromisoformat(v)
+          y, m = e.year, e.month - 11
+          if m <= 0: y, m = y - 1, m + 12
+          s = dt.date(y, m, 1)
+          y2, m2 = s.year, s.month - 6
+          if m2 <= 0: y2, m2 = y2 - 1, m2 + 12
+          print(f'ye={e.isoformat()}'); print(f'ys={s.isoformat()}'); print(f'xf={dt.date(y2, m2, 1).isoformat()}')
+          PY
+        env:
+          IN_END: ${{ inputs.year_end }}
+      - name: Unpack private bundle
+        run: |
+          set -euo pipefail
+          tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
+          key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
+          echo "::add-mask::$key"; echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
+          mkdir -p work logs
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-tabstats/bundle.enc | tar xz -C work
+      - name: Restore official results cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-tabstats-k-v1-${{ github.run_id }}
+          restore-keys: wake-tabstats-k-v1-
+      - name: Restore official results from the last run (cache expires after 7 days)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d=work/research/ashi-marks-20261112/data_k; mkdir -p $d
+          [ "$(ls $d | wc -l)" -gt 1500 ] && exit 0
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=data-k&per_page=1" --jq '.artifacts[0].id // empty' || true)
+          [ -n "$id" ] || exit 0
+          gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > k.zip && unzip -q -o k.zip -d kz && tar xzf kz/data_k.tgz -C $d && echo "restored $(ls $d | wc -l)" || true
+      - name: Fetch official results (K files)
+        id: k
+        run: |
+          cd work && cp research/bet-modes-20261106/kfetch.py research/ashi-marks-20261112/kfetch.py
+          timeout 280m python research/ashi-marks-20261112/kfetch.py 2021-10-17 ${{ steps.d.outputs.ye }} | grep -v "^failed" || true
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime as dt, pathlib
+          d = pathlib.Path('research/ashi-marks-20261112/data_k'); have = {p.name[:10] for p in d.iterdir()}
+          a = dt.date(2021, 10, 17); b = dt.date.fromisoformat('${{ steps.d.outputs.ye }}'); miss = sum((a + dt.timedelta(i)).isoformat() not in have for i in range((b - a).days + 1))
+          print('k_ok=' + ('1' if miss <= 5 else '0'))
+          PY
+      - name: Save official results cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-tabstats-k-v1-${{ github.run_id }}
+      - name: Pack official results for next month
+        if: always()
+        run: tar czf data_k.tgz -C work/research/ashi-marks-20261112/data_k .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: data-k, path: data_k.tgz, retention-days: 90 }
+      - name: Export DB tables
+        if: steps.k.outputs.k_ok == '1'
+        run: |
+          set -euo pipefail
+          node $F/export.mjs ${{ steps.d.outputs.xf }} ${{ steps.d.outputs.ye }} > logs/export.log 2>&1
+          node $F/export_t5.mjs 2026-08-01 ${{ steps.d.outputs.ye }} > logs/export_t5.log 2>&1
+          mkdir -p enc && tar cz -C $F data | openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -out enc/data.enc
+      - uses: actions/upload-artifact@v4
+        if: steps.k.outputs.k_ok == '1'
+        with: { name: data-enc, path: enc/data.enc, retention-days: 7 }
+      - name: Save logs
+        if: always()
+        run: python .github/wake-tabstats/save.py prep logs/*.log
+
+  fit:
+    needs: prep
+    if: needs.prep.outputs.k_ok == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy
+      - name: Unpack private bundle
+        run: |
+          set -euo pipefail
+          tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
+          key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
+          echo "::add-mask::$key"; echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
+          mkdir -p work logs
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-tabstats/bundle.enc | tar xz -C work
+      - name: Restore official results cache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/research/ashi-marks-20261112/data_k
+          key: wake-tabstats-k-v1-${{ github.run_id }}
+          restore-keys: wake-tabstats-k-v1-
+      - uses: actions/download-artifact@v4
+        with: { name: data-enc, path: enc }
+      - name: Fit (4 periods, cross-fit) and count the tabs
+        env:
+          YEAR_START: ${{ needs.prep.outputs.ys }}
+          YEAR_END: ${{ needs.prep.outputs.ye }}
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in enc/data.enc | tar xz -C $F
+          VARIANT=base python $F/feat.py > logs/fit.log 2>&1
+          python $F/ts.py $F/out_base $F/data $YEAR_START $YEAR_END tabstats.json > logs/ts.log 2>&1
+          tar cz -C $F out_base | openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -out enc/out_base.enc
+      - uses: actions/upload-artifact@v4
+        with: { name: out-base, path: enc/out_base.enc, retention-days: 30 }
+      - name: Save results
+        if: always()
+        run: python .github/wake-tabstats/save.py fit logs/*.log tabstats.json
