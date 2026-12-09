@@ -37,13 +37,20 @@ jobs:
           set -euo pipefail
           tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
           key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
-          echo "::add-mask::$key"
+          echo "::add-mask::$key"; echo "WAKE_KEY=$key" >> "$GITHUB_ENV"
           mkdir -p work logs out
           openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-are/bundle.enc | tar xz -C work
       - name: Run
         run: |
           set -uo pipefail
           bash work/research/are-hiroi/main.sh > logs/main.log 2>&1 || echo "failed (see saved log)"
+      - name: Pack the model (encrypted)
+        if: always()
+        run: |
+          mkdir -p enc && [ -f out/final-prod.txt ] && tar cz -C out final-prod.txt sample-prod.txt | openssl enc -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -out enc/model.enc && rm -f out/final-prod.txt out/sample-prod.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: model-enc, path: enc/model.enc, retention-days: 7, if-no-files-found: ignore }
       - name: Save results
         if: always()
         run: python .github/wake-are/save.py r logs/*.log out/*.txt
