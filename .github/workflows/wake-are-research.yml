@@ -1,0 +1,49 @@
+name: WAKE are research (private bundle)
+
+# WAKE（競艇）の「荒れ（万舟）を拾う」学習と検証（2026-12-09、オーナー承認済み）。
+# trigger.txt を書き換えて push すると動く。コードは暗号化して置き（.github/wake-are/bundle.enc）、
+# 鍵・データ・結果の保存は Supabase の関数 github-wake-research が GitHub の OIDC で
+# このワークフロー・このブランチからの実行だと確かめたときだけ。ログには数字を出さない。
+# 結果は wake_research_results（job are-hiroi）。
+on:
+  push:
+    branches: [claude/project-thread-x1z9lm]
+    paths: [.github/wake-are/trigger.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: wake-are-research
+  cancel-in-progress: true
+
+env:
+  WAKE_BROKER_URL: https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-wake-research
+  JOB: are-hiroi
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy scipy lightgbm
+      - name: Unpack private bundle
+        run: |
+          set -euo pipefail
+          tok=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wake-research-v1" | jq -r .value)
+          key=$(curl -fsS -X POST "$WAKE_BROKER_URL" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{"action":"key"}' | jq -r .key)
+          echo "::add-mask::$key"
+          mkdir -p work logs out
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-are/bundle.enc | tar xz -C work
+      - name: Run
+        run: |
+          set -uo pipefail
+          bash work/research/are-hiroi/main.sh > logs/main.log 2>&1 || echo "failed (see saved log)"
+      - name: Save results
+        if: always()
+        run: python .github/wake-are/save.py r logs/*.log out/*.txt
