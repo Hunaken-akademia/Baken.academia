@@ -26,6 +26,10 @@
     {
       "path": "/api/cron/rein-chat-email",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/baba-biyori",
+      "schedule": "*/25 * * * *"
     }
   ],
   "functions": {
