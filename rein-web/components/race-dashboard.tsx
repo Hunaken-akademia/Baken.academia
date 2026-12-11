@@ -53,6 +53,7 @@ import { RaceFinder } from "@/components/race-finder";
 import { Fold } from "@/components/fold";
 import { CourseTrend } from "@/components/course-trend";
 import { ReinMenu } from "@/components/rein-menu";
+import { BabaBiyori, BabaBiyoriRaceStrip } from "@/components/baba-biyori";
 import { BetTabs, MyPickCheck, RaceNavi } from "@/components/bet-tabs";
 import { GradedTrends } from "@/components/graded-trends";
 import { RaceGuideButton } from "@/components/race-guide-button";
@@ -710,6 +711,9 @@ function VenueScreen({
       )}
       {/* 今日はお気に入りの出走も「これからの狙い目レース」の一覧に入る。明日はオッズが無いので、お気に入りだけ出す。 */}
       {!showCalendar && !historicalDate && day === "tomorrow" && <FavoriteEntries league={area} day={day} onOpen={onOpenRace} />}
+      {!showCalendar && !historicalDate && area === "jra" && <Fold id="baba-biyori" title="🌤️ 馬場日和（JRA全10場の天気と馬場）" hint="開催場の馬場状態・クッション値・含水率と、レースごとの発走時刻の天気" className="mt-5">
+        <BabaBiyori embedded />
+      </Fold>}
       {!showCalendar && !historicalDate && day === "today" && <RaceFinder league={area} onOpen={onOpenRace} />}
       {!showCalendar && !historicalDate && day === "today" && <Fold id={`reference-results-${area}`} title="📊 本日のREIN参考買い目 的中結果" hint="発走前に保存した参考買い目を、確定結果と照合します" className="mt-5 [&>div>section]:mt-0 [&>div>section]:border-0">
         <ReferenceResultsBoard league={area} onOpen={onOpenRace} />
@@ -1076,6 +1080,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             <p className="mt-0.5 text-sm text-slate-400">
               {data.race.course}　{data.race.condition}
             </p>
+            {data.race.league !== "nar" && <BabaBiyoriRaceStrip raceId={data.race.raceId} startsAt={data.race.startsAt} course={data.race.course} />}
           </div>
           <Badge className={`shrink-0 ${completePrediction ? "bg-emerald-300 text-emerald-950" : "bg-amber-300 text-amber-950"}`}>
             {completePrediction ? "完全" : "暫定"}

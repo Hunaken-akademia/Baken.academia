@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "JRA全10場の天気と、開催場の馬場状態・クッション値・含水率を、レースの朝の1画面で確認できます。",
 };
 
-export default function BabaBiyoriPage() {
-  return <BabaBiyori />;
+export default async function BabaBiyoriPage({ searchParams }: { searchParams: Promise<{ venue?: string }> }) {
+  const { venue } = await searchParams;
+  return <BabaBiyori initialVenue={typeof venue === "string" ? venue : undefined} />;
 }
