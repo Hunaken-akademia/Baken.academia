@@ -1,0 +1,87 @@
+{
+  "kaisai_info" : [ {
+    "sort" : "A",
+    "kai" : "5",
+    "day" : "3",
+    "decided" : "",
+    "cancel_info" : "",
+    "weather" : "曇",
+    "changes" : [ ],
+    "class" : "ajo",
+    "jyoname" : "中山",
+    "kaisai_ymd" : "20261212",
+    "youbi" : "土曜日",
+    "decided_link_para" : "",
+    "decided_link_para_sp" : "",
+    "ba_s" : "稍重",
+    "ba_d" : "重",
+    "race" : [ ]
+  }, {
+    "sort" : "B",
+    "kai" : "5",
+    "day" : "3",
+    "decided" : "",
+    "cancel_info" : "",
+    "weather" : "曇",
+    "changes" : [ ],
+    "class" : "bjo",
+    "jyoname" : "阪神",
+    "kaisai_ymd" : "20261212",
+    "youbi" : "土曜日",
+    "decided_link_para" : "",
+    "decided_link_para_sp" : "",
+    "ba_s" : "良",
+    "ba_d" : "稍重",
+    "race" : [ ]
+  }, {
+    "sort" : "C",
+    "kai" : "4",
+    "day" : "3",
+    "decided" : "",
+    "cancel_info" : "",
+    "weather" : "曇",
+    "changes" : [ {
+      "grade_change" : "0",
+      "course_change" : "0",
+      "start_change" : "0",
+      "entry_cancel" : "1",
+      "exclusion" : "0",
+      "jockey_change" : "0",
+      "weight_over" : "0",
+      "blinkers_cancel" : "0"
+    } ],
+    "class" : "cjo",
+    "jyoname" : "中京",
+    "kaisai_ymd" : "20261212",
+    "youbi" : "土曜日",
+    "decided_link_para" : "",
+    "decided_link_para_sp" : "",
+    "ba_s" : "稍重",
+    "ba_d" : "重",
+    "race" : [ ]
+  }, {
+    "sort" : "E",
+    "kai" : "5",
+    "day" : "4",
+    "decided" : "",
+    "cancel_info" : "",
+    "weather" : "",
+    "changes" : [ ],
+    "class" : "ejo",
+    "jyoname" : "阪神",
+    "kaisai_ymd" : "20261213",
+    "youbi" : "日曜日",
+    "decided_link_para" : "",
+    "decided_link_para_sp" : "",
+    "ba_s" : "",
+    "ba_d" : "",
+    "race" : [ {
+      "race_name" : "阪神ジュベナイルF",
+      "grade" : "G1",
+      "race_no" : "11",
+      "para" : "pw01dde0109202605041120261213/97",
+      "para_sp" : "sw01dde0109202605041120261213/24"
+    } ]
+  } ]
+}
+                                                                                                    
