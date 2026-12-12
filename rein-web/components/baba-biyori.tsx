@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VENUES, currentPop, dailyAt, forecastAt, hourIndex, jstHourKey, weatherLabel, windDirection } from "@/lib/baba-biyori.mjs";
 
 type Snapshot = Record<string, any>;
@@ -18,38 +18,59 @@ function Notice({ tone, children }: { tone: "warn" | "info"; children: React.Rea
   return <p role="status" className={`rounded-xl border px-3 py-2 text-xs leading-5 ${tone === "warn" ? "border-amber-400/40 bg-amber-400/10 text-amber-100" : "border-sky-400/40 bg-sky-400/10 text-sky-100"}`}>{children}</p>;
 }
 
-export function BabaBiyori() {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const tries = useRef(0);
-
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch("/api/baba-biyori", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error("load failed");
-      if (data.snapshot) setSnapshot(data.snapshot);
-      setFailed(false); setRefreshing(!!data.refreshing); setLoaded(true); setNow(Date.now());
-      return !!data.refreshing;
-    } catch { setFailed(true); setRefreshing(false); setLoaded(true); return false; }
-  }, []);
-
+// 取得はページ内で1本にまとめる（一覧とレース画面の両方から使っても、同じ読み出しを共有する）。
+type Loaded = { snapshot: Snapshot | null; refreshing: boolean; failed: boolean; loaded: boolean; now: number };
+let shared: Loaded = { snapshot: null, refreshing: false, failed: false, loaded: false, now: Date.now() };
+const listeners = new Set<(state: Loaded) => void>();
+let timer: ReturnType<typeof setTimeout> | undefined, tries = 0, running = false;
+const publish = (patch: Partial<Loaded>) => { shared = { ...shared, ...patch, now: Date.now() }; listeners.forEach(listener => listener(shared)); };
+async function poll() {
+  if (running) return;
+  running = true;
+  let again = false;
+  try {
+    const response = await fetch("/api/baba-biyori", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error("load failed");
+    again = !!data.refreshing;
+    publish({ snapshot: data.snapshot || shared.snapshot, failed: false, refreshing: again, loaded: true });
+  } catch { publish({ failed: true, refreshing: false, loaded: true }); }
+  running = false;
+  if (!listeners.size) return;
+  // 取り直し中は数秒おきに見に行き、終わったら差し替える。落ち着いたら5分おき。
+  if (again && tries < 20) { tries += 1; timer = setTimeout(poll, 4000); }
+  else { tries = 0; if (shared.refreshing) publish({ refreshing: false }); timer = setTimeout(poll, 5 * 60_000); }
+}
+export function useBabaBiyori() {
+  const [state, setState] = useState(shared);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined, alive = true;
-    const run = async () => {
-      const again = await load();
-      if (!alive) return;
-      // 取り直し中は数秒おきに見に行き、終わったら差し替える。落ち着いたら5分おき。
-      if (again && tries.current < 20) { tries.current += 1; timer = setTimeout(run, 4000); }
-      else { tries.current = 0; setRefreshing(false); timer = setTimeout(run, 5 * 60_000); }
-    };
-    run();
-    return () => { alive = false; if (timer) clearTimeout(timer); };
-  }, [load]);
+    listeners.add(setState); setState(shared);
+    if (listeners.size === 1) { if (timer) clearTimeout(timer); poll(); }
+    return () => { listeners.delete(setState); if (!listeners.size && timer) { clearTimeout(timer); timer = undefined; } };
+  }, []);
+  return state;
+}
+
+// レース画面の上に出す1行：発走時刻の天気と、その面の馬場。予報の範囲外（過去のレースなど）は何も出さない。
+export function BabaBiyoriRaceStrip({ raceId, startsAt, course }: { raceId: string; startsAt?: number | null; course: string }) {
+  const { snapshot } = useBabaBiyori();
+  const code = raceId.slice(2, 4), venue = VENUES.find(v => v.code === code), w = snapshot?.weather?.venues?.[code];
+  if (!venue || !w || !startsAt) return null;
+  const jst = new Date(startsAt + 9 * 3600_000).toISOString(), date = jst.slice(0, 10), at = forecastAt(w, date, jst.slice(11, 16));
+  if (!at) return null;
+  const sky = weatherLabel(at.code, at.isDay), meeting = (snapshot?.baba?.meetings as Meeting[] | undefined)?.find(m => m.code === code && m.date === date);
+  const going = meeting ? (course.includes("芝") ? meeting.turf : course.includes("ダ") ? meeting.dirt : null) : null;
+  return <a href={`/baba-biyori?venue=${code}`} data-testid="baba-biyori-strip" className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+    <span className="rounded-full bg-sky-400/15 px-2.5 py-1 font-bold text-sky-200">発走時刻の天気 {sky.icon} {sky.text}・{fmt(at.temp)}℃{at.pop !== null ? `・降水${at.pop}%` : ""}</span>
+    {going && <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 font-bold text-emerald-200">馬場 {going}</span>}
+    {meeting?.cushion && <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 font-bold text-emerald-200">クッション値 {meeting.cushion.value.toFixed(1)}</span>}
+    <span className="text-cyan-200 underline">馬場日和で詳しく →</span>
+  </a>;
+}
+
+export function BabaBiyori({ embedded = false, initialVenue }: { embedded?: boolean; initialVenue?: string }) {
+  const { snapshot, refreshing, failed, loaded, now } = useBabaBiyori();
+  const [selected, setSelected] = useState<string | null>(initialVenue && VENUES.some(v => v.code === initialVenue) ? initialVenue : null);
 
   const weather = snapshot?.weather?.venues as Record<string, any> | undefined;
   const meetings = useMemo(() => (snapshot?.baba?.meetings || []) as Meeting[], [snapshot]);
@@ -61,12 +82,12 @@ export function BabaBiyori() {
   const hourKey = jstHourKey(now);
 
   return (
-    <main className="min-h-screen bg-[#07111f] px-3 pb-16 pt-6 text-slate-100">
-      <div className="mx-auto max-w-2xl space-y-4">
-        <header>
-          <h1 className="text-4xl font-black tracking-wide text-slate-50">馬場日和</h1>
+    <Shell embedded={embedded}>
+        {!embedded && <header>
+          <a href="/" className="text-xs text-cyan-200 underline">← REINに戻る</a>
+          <h1 className="mt-2 text-4xl font-black tracking-wide text-slate-50">馬場日和</h1>
           <p className="mt-1 text-sm text-slate-300">JRA全10場の天気と馬場を、レースの朝の1画面に。</p>
-        </header>
+        </header>}
 
         {refreshing && snapshot && <Notice tone="info">最新データを取得中です。いまは保存済みのデータを表示しています。</Notice>}
         {!loaded && <p className="text-sm text-slate-400">読み込み中…</p>}
@@ -196,10 +217,10 @@ export function BabaBiyori() {
               const item = weather[v.code]; if (!item) return <li key={v.code} className="flex items-center gap-3 py-2 text-sm"><span className="w-12 font-bold">{v.name}</span><span className="text-slate-400">未取得</span></li>;
               const label = weatherLabel(item.current.code, item.current.isDay), pop = currentPop(item, now);
               return <li key={v.code}>
-                <button type="button" onClick={() => { setSelected(v.code); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-sm">
-                  <span className="w-12 shrink-0 font-bold">{v.name}</span>
+                <button type="button" onClick={() => { setSelected(v.code); if (!embedded) window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-sm">
+                  <span className="w-[5.5rem] shrink-0 font-bold">{v.name}{openCodes.has(v.code) && <span className="ml-1.5 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">開催中</span>}</span>
                   <span className="w-7 shrink-0 text-xl" aria-hidden>{label.icon}</span>
-                  <span className="min-w-0 flex-1 truncate text-slate-300">{label.text}{openCodes.has(v.code) && <span className="ml-2 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">開催中</span>}</span>
+                  <span className="min-w-0 flex-1 truncate text-slate-300">{label.text}</span>
                   <span className="w-14 shrink-0 text-right font-bold">{fmt(item.current.temp, 1)}℃</span>
                   <span className="w-12 shrink-0 text-right font-bold text-sky-200">{pop === null ? "—" : `${pop}%`}</span>
                 </button>
@@ -214,7 +235,11 @@ export function BabaBiyori() {
           <p>天気：<a className="underline" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a>（<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>）</p>
           <p>馬場情報・レース一覧：<a className="underline" href="https://www.jra.go.jp/keiba/baba/" target="_blank" rel="noreferrer">JRA公式 馬場情報</a>・出馬表</p>
         </footer>
-      </div>
-    </main>
+    </Shell>
   );
+}
+
+function Shell({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
+  if (embedded) return <div data-testid="baba-biyori-embedded" className="space-y-4 px-2 pb-3 pt-1 text-slate-100">{children}</div>;
+  return <main className="min-h-screen bg-[#07111f] px-3 pb-16 pt-6 text-slate-100"><div className="mx-auto max-w-2xl space-y-4">{children}</div></main>;
 }

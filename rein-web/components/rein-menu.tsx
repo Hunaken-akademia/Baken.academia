@@ -48,6 +48,7 @@ export function ReinMenu({ area, free = false }: { area: "jra" | "nar"; free?: b
               <p className="mt-1 text-xs leading-5 text-slate-300">{notice.summary}</p>
             </li>)}
           </ol>}
+          <a href="/baba-biyori" data-testid="rein-menu-baba-biyori" className={item}>馬場日和（JRA全10場の天気と馬場）<span aria-hidden="true">→</span></a>
           {free
             ? <a href={MEMBER_PLANS_URL} className={item}>会員版のご案内<span aria-hidden="true">→</span></a>
             : <>
