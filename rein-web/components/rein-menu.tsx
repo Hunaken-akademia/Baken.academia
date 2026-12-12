@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { PAST_NOTICES, UPDATE_NOTICE } from "@/lib/update-notice";
 import { FONT_SCALES, applyFontScale, readFontScale, type FontScale } from "@/lib/font-scale";
 import { MEMBER_PLANS_URL } from "@/components/free-mode";
+import { PUSH_SETTINGS_OPEN_EVENT } from "@/lib/push-client";
 
 // どの画面でも、保存してある文字の大きさを最初に当てる（layout から読み込む）。
 export function FontScaleBoot() {
@@ -48,6 +49,7 @@ export function ReinMenu({ area, free = false }: { area: "jra" | "nar"; free?: b
               <p className="mt-1 text-xs leading-5 text-slate-300">{notice.summary}</p>
             </li>)}
           </ol>}
+          {!free && <button type="button" data-testid="rein-menu-push" onClick={() => { setOpen(false); window.dispatchEvent(new Event(PUSH_SETTINGS_OPEN_EVENT)); }} className={item}>📳 通知の設定（狙い目レース・運営の返信）<span aria-hidden="true">→</span></button>}
           <a href="/baba-biyori" data-testid="rein-menu-baba-biyori" className={item}>馬場日和（JRA全10場の天気と馬場）<span aria-hidden="true">→</span></a>
           {free
             ? <a href={MEMBER_PLANS_URL} className={item}>会員版のご案内<span aria-hidden="true">→</span></a>
