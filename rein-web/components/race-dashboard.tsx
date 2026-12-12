@@ -57,6 +57,8 @@ import { BabaBiyori, BabaBiyoriRaceStrip } from "@/components/baba-biyori";
 import { BetTabs, MyPickCheck, RaceNavi } from "@/components/bet-tabs";
 import { GradedTrends } from "@/components/graded-trends";
 import { RaceGuideButton } from "@/components/race-guide-button";
+import { ReinPushWatch } from "@/components/rein-push";
+import { PUSH_OPEN_EVENT, raceFromUrl } from "@/lib/push-client";
 import { buildRaceGuide, type GuideTarget } from "@/lib/race-guide";
 import { courseGuideFor } from "@/lib/course-guide";
 import { UpdateNotice } from "@/components/update-notice";
@@ -316,6 +318,34 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
     return () => clearInterval(timer);
   }, [data?.race.raceId, data?.review?.isFinished]);
 
+  // プッシュ通知から開いたレース（/jra?race=… /nar?race=…）。当日の開催一覧が読めたら、そのレースを開く。
+  const pushRace = useRef<string | null>(null);
+  const openPushRace = () => {
+    const raceId = pushRace.current;
+    if (!raceId || free || historicalDate || scheduleDay !== "today" || !schedule) return;
+    pushRace.current = null;
+    const owner = schedule.venues.find((item) => item.races.some((race) => race.raceId === raceId));
+    if (!owner) return;
+    setError(""); setFailedRace(null); setVenue(owner);
+    void analyze({ raceId });
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
+  useEffect(() => {
+    if (free) return;
+    const first = raceFromUrl(window.location.href, area);
+    if (first) {
+      pushRace.current = first;
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    const onPush = (event: Event) => {
+      const raceId = (event as CustomEvent<string>).detail;
+      if (typeof raceId === "string") window.location.assign(`/${area}?race=${raceId}`);
+    };
+    window.addEventListener(PUSH_OPEN_EVENT, onPush);
+    return () => window.removeEventListener(PUSH_OPEN_EVENT, onPush);
+  }, [area, free]);
+  useEffect(openPushRace, [schedule]);
+
   const cancelAnalysis = () => {
     selectedRace.current = ""; analysisRequest.current++;
     if (staleRetry.current) clearTimeout(staleRetry.current);
@@ -554,6 +584,8 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
         )}
         {data && (
           <>
+          {!free && !historicalDate && scheduleDay === "today" && !data.review?.isFinished && typeof data.race.startsAt === "number" && data.race.startsAt > Date.now()
+            && <ReinPushWatch raceId={data.race.raceId} date={new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)} />}
           <nav aria-label="前後のレースへ移動" className="mb-4 flex items-center gap-2 rounded-2xl border border-slate-700 bg-[#0c192a] p-2 sm:p-3">
             <Button
               variant="outline"

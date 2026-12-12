@@ -30,6 +30,10 @@
     {
       "path": "/api/cron/baba-biyori",
       "schedule": "*/25 * * * *"
+    },
+    {
+      "path": "/api/cron/rein-push",
+      "schedule": "* 22-23,0-12 * * *"
     }
   ],
   "functions": {
