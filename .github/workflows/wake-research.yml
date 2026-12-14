@@ -55,14 +55,14 @@ jobs:
           # 24場の攻略（venue）は公式結果を11/30まで使う
           if [[ "$m" == *venue* ]]; then printf "K_START=2024-11-01\nK_END=2026-11-30\n" >> "$GITHUB_ENV"; else printf "K_START=2021-10-17\nK_END=2026-11-11\n" >> "$GITHUB_ENV"; fi
       - name: Restore official results cache
-        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal')"
+        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal') && !contains(env.MODE, 'rehearsal')"
         uses: actions/cache/restore@v4
         with:
           path: work/research/ashi-marks-20261112/data_k
           key: wake-k-v1-${{ github.run_id }}
           restore-keys: wake-k-v1-
       - name: Fetch official results (K files)
-        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal')"
+        if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal') && !contains(env.MODE, 'rehearsal')"
         run: |
           cd work && mkdir -p research/ashi-marks-20261112 && cp research/bet-modes-20261106/kfetch.py research/ashi-marks-20261112/kfetch.py
           # 公式の公開データ（Kファイル）。時間がかかるので100分で区切り、続きは次の実行で（キャッシュに残る）
@@ -75,7 +75,7 @@ jobs:
           print(f'K_MISSING={miss}'); print('K_OK=' + ('1' if miss <= 5 else '0'))
           PY
       - name: Save official results cache
-        if: always() && !contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal')
+        if: always() && !contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal') && !contains(env.MODE, 'rehearsal')
         uses: actions/cache/save@v4
         with:
           path: work/research/ashi-marks-20261112/data_k
@@ -247,6 +247,17 @@ jobs:
           mkdir -p work/tr && openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/tabrebuild.enc | gunzip > work/tr/tabrebuild.mjs
           limit=0; if [[ "$MODE" == *sample* ]]; then limit=400; fi
           node work/tr/tabrebuild.mjs 2026-07-25 2026-11-19 $limit > logs/tabrebuild.log 2>&1
+      - name: Tenkai rehearsal (past outputs)
+        if: contains(env.MODE, 'rehearsal')
+        run: |
+          set -euo pipefail
+          # 展開リハーサルの過去の出力を、保存してあった出走表・展示で今の予想エンジンに通し直して取り直す（2026-12-14、読み取りだけ）。
+          mkdir -p work/rh && openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/rehearsal.enc | gunzip > work/rh/reh.mjs
+          node work/rh/reh.mjs 2026-07-25 2026-12-13 0 > logs/rehearsal.log 2>&1
+          mkdir -p .github/wake-research/out
+          tar cz -C work/rh out | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "pass:$WAKE_KEY" -out .github/wake-research/out/reh-$GITHUB_RUN_ID.enc
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/wake-research/out && git commit -qm "WAKE研究：展開リハーサルの取り直し結果（暗号化）" && git pull -q --rebase origin claude/project-thread-xrrwrr && git push -q origin HEAD:claude/project-thread-xrrwrr
       - name: Venue guide (24 venues, latest 1 year)
         if: contains(env.MODE, 'venue') && env.K_OK == '1'
         run: |
@@ -280,6 +291,7 @@ jobs:
           files = {f'logs/{p.name}': p for p in pathlib.Path('logs').glob('*.log')}
           for n in ('nobal.json', 'gosei.json', 'gosei_t5.json', 'tmpl.json', 'tmpl.txt', 'scan.json', 'scan_t5.json', 'aitype.txt', 'partners.txt', 'partners.json', 'tabstats.json', 'live.txt', 'live_tabs.csv', 'honmei.txt', 'tabs.txt', 'marks.txt', 't5thr.txt', 't5check.txt', 'tickets.txt', 'report.json', 'report_v4r.json', 'analysis.txt', 'analysis.json', 'v4r/wake-probability-model-v4.json', 'v4r/placement-v4-fixtures.json'):
               if (base / n).exists(): files[n] = base / n
+          if pathlib.Path('work/rh/out/report.json').exists(): files['rehearsal/report.json'] = pathlib.Path('work/rh/out/report.json')
           if pathlib.Path('work/vg/venue.json').exists(): files['venue.json'] = pathlib.Path('work/vg/venue.json')
           for p in sorted(pathlib.Path('work/tr/out').glob('*')):
               if p.suffix in ('.json', '.jsonl'): files[f'tabrebuild/{p.name}'] = p
