@@ -13,11 +13,11 @@
   "crons": [
     {
       "path": "/api/cron/rein-live",
-      "schedule": "*/10 23,0-8 * * *"
+      "schedule": "*/5 23,0-8 * * *"
     },
     {
       "path": "/api/cron/rein-live?area=nar",
-      "schedule": "5,15,25,35,45,55 23,0-12 * * *"
+      "schedule": "2,7,12,17,22,27,32,37,42,47,52,57 23,0-12 * * *"
     },
     {
       "path": "/api/cron/rein-bookers-codes",

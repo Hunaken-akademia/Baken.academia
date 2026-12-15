@@ -20,8 +20,8 @@ const ANALYZE_TIMEOUT_MS = 150_000;
 const FUNCTION_BUDGET_MS = 285_000;
 // Near-start races are always refreshed; the rest of the backlog (morning fill,
 // results, tomorrow's previews) is capped per run so source fetches are spread out
-// (6 runs an hour x 12 races).
-const MAX_BACKLOG_JOBS = 12;
+// (12 runs an hour x 6 races = the same 72 an hour as the former 10-minute cron).
+const MAX_BACKLOG_JOBS = 6;
 
 async function loadRaces(origin: string, secret: string, day: "today" | "tomorrow", league: "jra" | "nar" = "jra", requestedDate?: string) {
   const query = requestedDate ? `?date=${encodeURIComponent(requestedDate)}` : day === "tomorrow" ? "?day=tomorrow" : "";

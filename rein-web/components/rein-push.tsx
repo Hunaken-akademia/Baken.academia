@@ -10,6 +10,7 @@ type Info = { publicKey: string | null; prefs: Prefs; subscribed: boolean; plan:
 const PICK_CHOICES: Array<{ key: string; label: string; note: string; only?: "jra" | "nar" }> = [
   { key: "graded", label: "🏆 重賞", note: "中央", only: "jra" },
   { key: "teppan", label: "◎ 鉄板", note: "地方", only: "nar" },
+  { key: "danger", label: "⚠ 危険人気馬（過信禁物の1〜3番人気）", note: "地方は⚠（4レースに1回ほど）、中央は弱めの△（5レースに1回ほど）" },
   { key: "solid", label: "固め", note: "多め" },
   { key: "middle", label: "中穴", note: "多め" },
   { key: "rough", label: "荒れそう", note: "多め" },

@@ -94,3 +94,12 @@ test('historical cursor moves past saved cards without results and leaves later 
   assert.equal(metas.get('live:202512140305').final,false);
   assert.equal(backfillPage(pending,'').length,4);
 });
+
+test('in the last 20 minutes a race is refreshed after 4 minutes, earlier ones after 8 (2026-12-15)', () => {
+  const close = { raceId: 'close', start: '11:15', preview: false };  // 15 minutes away
+  const mid = { raceId: 'mid', start: '11:40', preview: false };      // 40 minutes away
+  const plan = (age) => planPrecompute([close, mid], new Map([['live:close', meta(age)], ['live:mid', meta(age)]]), now).map(job => job.raceId);
+  assert.deepEqual(plan(3), []);
+  assert.deepEqual(plan(4), ['close']);
+  assert.deepEqual(plan(8), ['close', 'mid']);
+});
