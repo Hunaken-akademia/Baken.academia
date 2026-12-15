@@ -76,25 +76,26 @@ export type FinderRow = {
   value?: number;
   // 重賞（中央の定例重賞。過去の傾向を見られるレース）。lib/race-finder-server.ts で付ける。
   graded?: boolean;
-  // 危険人気馬（レース画面の「危険人気馬」「人気馬の慎重評価」と同じ判定）。通知の「買わなくていい人気馬」に使う。
+  // 危険人気馬（地方だけ。レース画面の「人気馬の慎重評価」と同じ判定）。通知の「危険人気馬」に使う。
   danger?: Array<{ number: number; name: string; popularity: number }>;
 };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 
-type Horse = { name?: string; odds?: number | null; number?: number; popularity?: number; score?: number };
+type Horse = { name?: string; odds?: number | null; number?: number; popularity?: number };
 
-// 中央：1〜3番人気でREINの総合評価が78未満の最初の1頭（評価保留のときは出さない）。
-// 地方：検証で採用された「人気馬の慎重評価」の馬（narReference.danger）。どちらもレース画面と同じ判定。
+// 地方だけ：検証で採用された「人気馬の慎重評価」の馬（narReference.danger、レース画面と同じ判定）。
+// 2026-12-15 の確認（地方 2026-09〜12、発走前に保存した予想）：同じ単勝オッズ帯の人気馬より3着内率が6〜18pt低く、
+// 単勝の回収率も8〜29pt低い。月ごとでも同じ向き。docs/validation/danger-popular-20261215.md
+// 中央のレース画面の「危険人気馬」（総合評価78未満）は今はほぼ出ず、別の決め方は検証が足りないので通知には使わない。
 export function dangerHorses(league: League, payload: Record<string, any>): Array<{ number: number; name: string; popularity: number }> {
+  if (league !== "nar") return [];
   const horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
-  const pick = (h: Horse | undefined) => h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity) }] : [];
-  if (league === "jra") {
-    if (payload.evaluation?.overall === "held") return [];
-    return pick(horses.find(h => typeof h.popularity === "number" && h.popularity > 0 && h.popularity <= 3 && typeof h.score === "number" && h.score < 78));
-  }
   const ref = payload.narReference?.danger;
   if (ref?.status !== "adopted" || !Array.isArray(ref.numbers)) return [];
-  return ref.numbers.flatMap((n: unknown) => pick(horses.find(h => Number(h.number) === Number(n))));
+  return ref.numbers.flatMap((n: unknown) => {
+    const h = horses.find(item => Number(item.number) === Number(n));
+    return h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity) }] : [];
+  });
 }
 export function finderRow(raceId: string, league: League, venue: string, payload: Record<string, any>): FinderRow {
   const race = payload.race ?? {}, horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
