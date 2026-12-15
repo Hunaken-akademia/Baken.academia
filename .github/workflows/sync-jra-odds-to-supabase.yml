@@ -7,6 +7,11 @@ on:
         description: "Legacy source workflow run ID for manual recovery"
         required: false
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "scripts/export_jra_win_odds.py"
+      - ".github/workflows/sync-jra-odds-to-supabase.yml"
 
 permissions:
   actions: read
@@ -19,6 +24,7 @@ concurrency:
 
 jobs:
   sync:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
@@ -33,3 +39,39 @@ jobs:
       - name: Upload completed chunks and verify checksums
         shell: bash
         run: bash scripts/sync_jra_artifacts_to_supabase.sh
+
+  export-win-odds:
+    # Read-only: pull just the final win odds (2025-03 onward) out of the archived odds chunks
+    # for research jobs. Uploads a workflow artifact; writes nothing to Supabase.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[jra-win-odds-export]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_BROKER_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-jra-archive"
+      OIDC_AUDIENCE: "rein-supabase-archive-v1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas pyarrow
+      - name: Download archived odds chunks (2025-02-18 onward)
+        run: |
+          mkdir -p .chunks
+          while read -r period; do
+            [ -z "$period" ] && continue
+            export ARCHIVE_OBJECT_PATH="jra/odds/all-bets/v1/${period:0:4}/${period}.tar.gz"
+            export ARCHIVE_OUTPUT=".chunks/${period}.tar.gz"
+            bash scripts/download_supabase_archive.sh || echo "::warning::missing ${period}"
+          done < data/indices/jra-odds-chunks-2025-2026.txt
+          ls .chunks | wc -l
+      - name: Extract final win odds
+        run: |
+          python scripts/export_jra_win_odds.py .odds-out/data/raw/jra-odds/odds-2025-03-onward.parquet .chunks/*.tar.gz
+          tar -czf jra-final-odds-2025-03-onward.tar.gz -C .odds-out data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jra-win-odds-2025-03-onward
+          path: jra-final-odds-2025-03-onward.tar.gz
+          retention-days: 90
+          if-no-files-found: error
