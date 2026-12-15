@@ -7,7 +7,7 @@ import { hasGradedRaceHistory } from "./graded-race-catalog";
 import { finderRow, type FinderRow, type League, type RaceFinder } from "./race-finder";
 
 // Reads the cron-refreshed live snapshots; no source site is fetched here.
-const cache = getCache({ namespace: "rein-race-finder-v4" });
+const cache = getCache({ namespace: "rein-race-finder-v5" });
 const pending = new Map<string, Promise<RaceFinder>>();
 const headers = { "cache-control": "private, no-store" };
 

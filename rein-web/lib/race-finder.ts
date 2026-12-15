@@ -76,10 +76,26 @@ export type FinderRow = {
   value?: number;
   // 重賞（中央の定例重賞。過去の傾向を見られるレース）。lib/race-finder-server.ts で付ける。
   graded?: boolean;
+  // 危険人気馬（レース画面の「危険人気馬」「人気馬の慎重評価」と同じ判定）。通知の「買わなくていい人気馬」に使う。
+  danger?: Array<{ number: number; name: string; popularity: number }>;
 };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 
-type Horse = { name?: string; odds?: number | null; number?: number };
+type Horse = { name?: string; odds?: number | null; number?: number; popularity?: number; score?: number };
+
+// 中央：1〜3番人気でREINの総合評価が78未満の最初の1頭（評価保留のときは出さない）。
+// 地方：検証で採用された「人気馬の慎重評価」の馬（narReference.danger）。どちらもレース画面と同じ判定。
+export function dangerHorses(league: League, payload: Record<string, any>): Array<{ number: number; name: string; popularity: number }> {
+  const horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
+  const pick = (h: Horse | undefined) => h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity) }] : [];
+  if (league === "jra") {
+    if (payload.evaluation?.overall === "held") return [];
+    return pick(horses.find(h => typeof h.popularity === "number" && h.popularity > 0 && h.popularity <= 3 && typeof h.score === "number" && h.score < 78));
+  }
+  const ref = payload.narReference?.danger;
+  if (ref?.status !== "adopted" || !Array.isArray(ref.numbers)) return [];
+  return ref.numbers.flatMap((n: unknown) => pick(horses.find(h => Number(h.number) === Number(n))));
+}
 export function finderRow(raceId: string, league: League, venue: string, payload: Record<string, any>): FinderRow {
   const race = payload.race ?? {}, horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
   const classified = classifyRace(league, horses.map(h => h.odds));
@@ -97,7 +113,7 @@ export function finderRow(raceId: string, league: League, venue: string, payload
     oddsAt: race.dataTimes?.odds ?? prediction.generatedAt ?? null,
     result: payload.review?.isFinished ? trifectaResult(payload.review.payouts) : null, verified,
     value: payload.picks?.status === "ready" && Array.isArray(payload.picks?.valueHorses) ? payload.picks.valueHorses.length : 0,
-    teppan, favoriteFinish: payload.review?.isFinished && Number.isFinite(Number(finish?.finish)) ? Number(finish.finish) : null,
+    teppan, danger: dangerHorses(league, payload), favoriteFinish: payload.review?.isFinished && Number.isFinite(Number(finish?.finish)) ? Number(finish.finish) : null,
   };
 }
 

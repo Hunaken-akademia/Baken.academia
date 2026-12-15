@@ -87,3 +87,11 @@ test('deliver sends to every device and removes dead ones', async () => {
   assert.deepEqual(result, { sent: 1, gone: 1, error: 1 });
   assert.deepEqual(removed, ['gone']);
 });
+
+test('danger horses (the same judgement as the race screen) are sent only to those who chose it', () => {
+  const rows = [row('202612124411', 9, { kind: 'solid', danger: [{ number: 2, name: 'ニンキバ', popularity: 1 }] })];
+  const out = planRaceNotices({ users: [user('a', 'nar', { pickKinds: ['danger'] }), user('b', 'nar', { pickKinds: ['rough'] })], rows, now });
+  assert.deepEqual(out.map(n => n.userId), ['a']);
+  assert.equal(out[0].payload.body, '発走 14:10（あと9分）｜⚠危険人気馬：2番ニンキバ（1番人気）');
+  assert.deepEqual(cleanPrefs({ pickKinds: ['danger', 'x'] }).pickKinds, ['danger']);
+});
