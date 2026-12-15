@@ -76,25 +76,42 @@ export type FinderRow = {
   value?: number;
   // 重賞（中央の定例重賞。過去の傾向を見られるレース）。lib/race-finder-server.ts で付ける。
   graded?: boolean;
-  // 危険人気馬（地方だけ。レース画面の「人気馬の慎重評価」と同じ判定）。通知の「危険人気馬」に使う。
-  danger?: Array<{ number: number; name: string; popularity: number }>;
+  // 危険人気馬（通知の「危険人気馬」に使う）。strong＝地方の「人気馬の慎重評価」、weak＝中央の弱めの印。
+  danger?: DangerHorse[];
 };
+export type DangerHorse = { number: number; name: string; popularity: number; level: "strong" | "weak" };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 
-type Horse = { name?: string; odds?: number | null; number?: number; popularity?: number };
+type Horse = { name?: string; odds?: number | null; number?: number; popularity?: number; firstSuitability?: number | null };
 
-// 地方だけ：検証で採用された「人気馬の慎重評価」の馬（narReference.danger、レース画面と同じ判定）。
+// 中央の弱めの印：1〜3番人気で、1着適性の順位が人気より5つ以上下。
+export const JRA_DANGER_GAP = 5;
+
+// 地方（strong）：検証で採用された「人気馬の慎重評価」の馬（narReference.danger、レース画面と同じ判定）。
 // 2026-12-15 の確認（地方 2026-09〜12、発走前に保存した予想）：同じ単勝オッズ帯の人気馬より3着内率が6〜18pt低く、
-// 単勝の回収率も8〜29pt低い。月ごとでも同じ向き。docs/validation/danger-popular-20261215.md
-// 中央のレース画面の「危険人気馬」（総合評価78未満）は今はほぼ出ず、別の決め方は検証が足りないので通知には使わない。
-export function dangerHorses(league: League, payload: Record<string, any>): Array<{ number: number; name: string; popularity: number }> {
-  if (league !== "nar") return [];
+// 単勝の回収率も8〜29pt低い。月ごとでも同じ向き。
+// 中央（weak）：2021〜2026年（各年は前年までで学習）で、同じ人気より3着内率が7.7pt低く6年とも同じ向き。
+// ただし同じ単勝オッズ帯と比べると4.9pt低いだけで単勝回収率は変わらない（オッズがかなり織り込んでいる）ので、弱めの印として出す。
+// docs/validation/danger-popular-20261215.md
+export function dangerHorses(league: League, payload: Record<string, any>): DangerHorse[] {
   const horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
+  if (league === "jra") {
+    // 人気の付いた馬（取消・除外を除く）の中で1着適性の順位を付ける。1着適性の欠けた馬がいると順位がずれるので出さない。
+    const runners = horses.filter(h => Number(h.popularity) > 0 && Number.isFinite(Number(h.number)));
+    if (runners.length < 5 || runners.some(h => h.firstSuitability == null || !Number.isFinite(Number(h.firstSuitability)))) return [];
+    const ranked = [...runners].sort((a, b) => Number(b.firstSuitability) - Number(a.firstSuitability) || Number(a.number) - Number(b.number));
+    return ranked.flatMap((h, i) => {
+      const pop = Number(h.popularity);
+      return pop <= 3 && i + 1 - pop >= JRA_DANGER_GAP
+        ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: pop, level: "weak" as const }]
+        : [];
+    }).sort((a, b) => a.popularity - b.popularity);
+  }
   const ref = payload.narReference?.danger;
   if (ref?.status !== "adopted" || !Array.isArray(ref.numbers)) return [];
   return ref.numbers.flatMap((n: unknown) => {
     const h = horses.find(item => Number(item.number) === Number(n));
-    return h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity) }] : [];
+    return h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity), level: "strong" as const }] : [];
   });
 }
 export function finderRow(raceId: string, league: League, venue: string, payload: Record<string, any>): FinderRow {

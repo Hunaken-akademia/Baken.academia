@@ -55,7 +55,13 @@ export function pickTexts(row, kinds, favorites = []) {
   const out = [];
   if (row.graded && kinds.includes("graded")) out.push("🏆重賞");
   if (row.teppan && kinds.includes("teppan")) out.push("◎鉄板");
-  if (row.danger?.length && kinds.includes("danger")) out.push(`⚠危険人気馬：${row.danger.map(h => `${h.number}番${h.name}${h.popularity > 0 ? `（${h.popularity}番人気）` : ""}`).join("、")}`);
+  if (row.danger?.length && kinds.includes("danger")) {
+    const label = (h) => `${h.number}番${h.name}${h.popularity > 0 ? `（${h.popularity}番人気）` : ""}`;
+    const strong = row.danger.filter(h => h.level !== "weak"), weak = row.danger.filter(h => h.level === "weak");
+    if (strong.length) out.push(`⚠危険人気馬：${strong.map(label).join("、")}`);
+    // 中央は弱めの印（同じオッズの人気馬より少し来ない程度）。強い言い方にしない。
+    if (weak.length) out.push(`△人気ほどは来ない傾向（弱め）：${weak.map(label).join("、")}`);
+  }
   if (row.kind && kinds.includes(row.kind)) out.push(KIND_LABEL[row.kind]);
   if ((row.value ?? 0) > 0 && kinds.includes("value")) out.push(`妙味馬${row.value}頭`);
   if (favorites.length && kinds.includes("fav")) out.push(`⭐お気に入り：${favorites.slice(0, 3).map(i => `${i.number}番${i.horse}${i.reasons?.includes("jockey") && i.jockey ? `（${i.jockey}）` : ""}`).join("、")}${favorites.length > 3 ? ` ほか${favorites.length - 3}頭` : ""}`);

@@ -95,3 +95,9 @@ test('danger horses (the same judgement as the race screen) are sent only to tho
   assert.equal(out[0].payload.body, '発走 14:10（あと9分）｜⚠危険人気馬：2番ニンキバ（1番人気）');
   assert.deepEqual(cleanPrefs({ pickKinds: ['danger', 'x'] }).pickKinds, ['danger']);
 });
+
+test('central danger horses are sent as the weaker mark', () => {
+  const rows = [row('2612050811', 9, { kind: 'solid', danger: [{ number: 4, name: 'カブリ', popularity: 2, level: 'weak' }] })];
+  const out = planRaceNotices({ users: [user('a', 'jra', { pickKinds: ['danger'] })], rows, now });
+  assert.equal(out[0].payload.body, '発走 14:10（あと9分）｜△人気ほどは来ない傾向（弱め）：4番カブリ（2番人気）');
+});
