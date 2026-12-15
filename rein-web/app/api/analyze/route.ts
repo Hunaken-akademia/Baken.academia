@@ -393,12 +393,13 @@ async function analyze(request: NextRequest) {
         false,
         12 * 60 * 60,
       ),
-      // Market data is intentionally refreshed on a five-minute cadence.
+      // 単勝オッズのためおきは2分（2026-12-15 まで5分）。発走20分前からの4分ごとの取り直しで、古いオッズを使い回さない。
+      // 取りに行くのは cron と、古い保存を見た人の裏の取り直し（レースごとに5分に1回まで）だけ。
       fetchCachedSource(
         `${base}/odds/tfw/${raceId}`,
         "単勝オッズ",
         true,
-        5 * 60,
+        2 * 60,
       ),
       // Before confirmation this usually 404s; cache that expected state briefly.
       fetchCachedSource(`${base}/result/${raceId}`, "確定結果", true, 5 * 60),

@@ -314,9 +314,15 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
       if (document.visibilityState === "visible")
         void analyze({ raceId }, true);
     };
-    const timer = setInterval(refresh, 300_000);
-    return () => clearInterval(timer);
-  }, [data?.race.raceId, data?.review?.isFinished]);
+    // 発走20分前からは1分ごとに保存済みの予想を読み直す（取得元には行かない。サーバーの取り直しは4〜5分ごと）。
+    const startsAt = data?.race.startsAt;
+    const soon = typeof startsAt === "number" && startsAt - Date.now() <= 20 * 60_000 && startsAt > Date.now();
+    const timer = setInterval(refresh, soon ? 60_000 : 300_000);
+    // 20分前になったら間隔を切り替えるため、その時刻に一度だけ読み直す。
+    const switchAt = typeof startsAt === "number" ? startsAt - 20 * 60_000 - Date.now() : -1;
+    const wake = !soon && switchAt > 0 && switchAt < 6 * 3600_000 ? setTimeout(refresh, switchAt + 1_000) : null;
+    return () => { clearInterval(timer); if (wake) clearTimeout(wake); };
+  }, [data?.race.raceId, data?.review?.isFinished, data?.race.startsAt]);
 
   // プッシュ通知から開いたレース（/jra?race=… /nar?race=…）。当日の開催一覧が読めたら、そのレースを開く。
   const pushRace = useRef<string | null>(null);

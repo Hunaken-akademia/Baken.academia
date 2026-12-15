@@ -11,6 +11,11 @@ const MINUTE = 60_000;
 // cron one full attempt before the 60-minute mark, including NAR horse weights
 // that are published around an hour before the race.
 export const NEAR_START_MINUTES = 75;
+// 発走20分前からは、5分ごとの cron で4分たったら取り直す（2026-12-15 オーナー依頼「オッズ取得の間隔を早めて」）。
+// それより前は今までどおり8分（cron 2回に1回）。取得元へのアクセスは発走前20分の間だけ増える。
+export const FINAL_STRETCH_MINUTES = 20;
+export const NEAR_REFRESH_AGE_MS = 8 * MINUTE;
+export const FINAL_REFRESH_AGE_MS = 4 * MINUTE;
 export const NEAR_MAX_AGE_MS = 12 * MINUTE;
 export const FAR_MAX_AGE_MS = 180 * MINUTE;
 export const PREVIEW_MAX_AGE_MS = 360 * MINUTE;
@@ -121,7 +126,8 @@ export function planPrecompute(
       continue;
     }
     if (minutes <= NEAR_START_MINUTES) {
-      if (!meta || nowMs-Date.parse(meta.generatedAt)>=8*MINUTE) near.push({ ...race, reason: "near-start" });
+      const age = minutes <= FINAL_STRETCH_MINUTES ? FINAL_REFRESH_AGE_MS : NEAR_REFRESH_AGE_MS;
+      if (!meta || nowMs-Date.parse(meta.generatedAt)>=age) near.push({ ...race, reason: "near-start" });
       continue;
     }
     if (!meta) later.push({ ...race, reason: "missing", minutes });
