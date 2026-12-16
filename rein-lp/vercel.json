@@ -52,5 +52,6 @@
       "destination": "https://rein-web.vercel.app/login",
       "permanent": false
     }
-  ]
+  ],
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
 }

@@ -41,5 +41,6 @@
       "maxDuration": 300,
       "memory": 2048
     }
-  }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."
 }
