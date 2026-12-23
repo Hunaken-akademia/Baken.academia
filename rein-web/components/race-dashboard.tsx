@@ -2892,7 +2892,7 @@ function AxisNote({ data }: { data: Analysis }) {
   const horse = data.horses.find(h => h.number === axis);
   if (!horse) return null;
   return <p data-testid="axis-note" className="mt-2 rounded-lg border border-sky-300/30 bg-sky-300/[.06] p-2.5 text-xs leading-5 text-sky-100">
-    参考買い目の軸は <b className="text-white">{horse.number} {horse.name}</b>{horse.popularity > 0 ? `（${horse.popularity}番人気）` : ""}です。買い目は人気も重く見て組むため、本命の{main}番とは別の馬が軸になっています。本命と軸が違ったレースでは、軸のほうが3着内に来ていました（2026年10〜12月の発走前予想：{data.race.league === "nar" ? "地方1,468R 軸69%・本命49%" : "中央392R 軸64%・本命45%"}）。
+    参考買い目の軸は <b className="text-white">{horse.number} {horse.name}</b>{horse.popularity > 0 ? `（${horse.popularity}番人気）` : ""}です。買い目は人気も重く見て組むため、本命の{main}番とは別の馬が軸になっています。
   </p>;
 }
 
