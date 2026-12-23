@@ -1,7 +1,8 @@
 import type { Ticket } from "./tickets";
 import type { RacePayout } from "./payouts";
 
-const betName = (value: string) => value.replace(/三/g, "3");
+// 地方の払戻は「枠連複」「馬連複」と書かれることがあるので、買い目の券種名にそろえる。
+const betName = (value: string) => value.trim().replace(/三/g, "3").replace(/^(枠連|馬連)複$/, "$1").replace(/^馬連単$/, "馬単");
 function selectionKey(value: string, ordered: boolean) {
   const numbers = (value.match(/\d+/g) ?? []).map(Number);
   return (ordered ? numbers : numbers.sort((a,b) => a-b)).join("-");

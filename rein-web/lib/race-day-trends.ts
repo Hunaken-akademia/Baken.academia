@@ -10,9 +10,9 @@ export function popularityPattern(finishers: Array<{ number: number; finish: num
   if (new Set(finishers.map(f => f.number)).size !== finishers.length) return null;
   const top = [1,2,3].map(place => finishers.filter(f => f.finish === place));
   if (top.some(items => items.length !== 1)) return null;
-  const result = top.map(([f]) => ({ ...f, popularity: f.popularity ?? horses.find(h => h.number === f.number)?.popularity }));
+  const result = top.map(([f]) => ({ ...f, popularity: f.popularity && f.popularity > 0 ? f.popularity : horses.find(h => h.number === f.number)?.popularity }));
   if (result.some(f => !popularityGroup(f.popularity))) return null;
-  return { pattern: result.map(f => popularityGroup(f.popularity)).join("-"), finishers: result, source: top.every(([f]) => popularityGroup(f.popularity)) ? "結果掲載人気" : "保存時点の人気" };
+  return { pattern: result.map(f => popularityGroup(f.popularity)).join("-"), finishers: result, source: top.every(([f]) => f.popularity && f.popularity > 0 && popularityGroup(f.popularity)) ? "結果掲載人気" : "保存時点の人気" };
 }
 
 export type TrendRace = {

@@ -9,7 +9,7 @@ const markTone: Record<string, string> = { "◎": "text-amber-300", "○": "text
 const roiTone = (roi: number) => roi >= 85 ? "text-amber-300 font-bold" : roi < 70 ? "text-rose-300" : "text-slate-100";
 const naviTone = { teppan: "border-amber-300/60 bg-amber-300/[.07]", solid: "border-sky-300/40 bg-sky-300/[.05]", middle: "border-slate-500/50 bg-white/[.02]", rough: "border-rose-400/50 bg-rose-400/[.06]" };
 
-type Horse = { number: number; odds: number | null };
+type Horse = { number: number; odds: number | null; name?: string; popularity?: number };
 
 // 狙い目ナビ：このレースの型と、同じ型のレースの過去の傾向。
 export function RaceNavi({ league, horses, main }: { league: League; horses: Horse[]; main: number | null | undefined }) {
@@ -59,7 +59,12 @@ export function BetTabs({ league, horses, main, tickets, held, summary }: { leag
       <p className="text-xs text-slate-400">{active.detail}</p>
       {active.skip ? <p className="mt-2 text-sm text-slate-300">{active.skip}</p> : <>
         <p className="mt-2 text-xs text-slate-300">{active.type}・{active.selections.length}点</p>
-        <p className="mt-1 font-mono text-sm leading-7 text-white">{compactSelections(active.selections).join(" / ")}</p>
+        {active.selections.length === 1 && !active.selections[0].includes("-") ? (() => {
+          // 1頭だけの買い方（複勝）は、馬番だけでなく馬名・人気と、REINの本命かどうかを出す。
+          const n = Number(active.selections[0]), h = horses.find(x => x.number === n);
+          return <p className="mt-1 text-sm leading-7 text-white"><b className="font-mono">{n}</b> {h?.name ?? ""}{h?.popularity ? <span className="text-slate-400">（{h.popularity}番人気）</span> : null}
+            {main != null && <span className={`ml-1 text-xs ${n === main ? "text-amber-300" : "text-slate-400"}`}>{n === main ? "＝REINの本命" : "※REINの本命とは別の馬"}</span>}</p>;
+        })() : <p className="mt-1 font-mono text-sm leading-7 text-white">{compactSelections(active.selections).join(" / ")}</p>}
       </>}
       {active.stat && <p className="mt-2 text-xs text-slate-300">同じ型のレースで 的中率 <b className="text-white">{active.stat.hitRate}%</b>・回収率 <b className={roiTone(active.stat.roi)}>{active.stat.roi}%</b><span className="text-slate-500">（{active.stat.races.toLocaleString()}R）</span></p>}
     </div>}
