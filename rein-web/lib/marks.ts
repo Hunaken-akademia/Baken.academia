@@ -61,7 +61,24 @@ export type Picks = {
   // Absent on older saved picks and on NAR (no market-difference model).
   valueHorses?: MarkPick[];
   valueBasis?: string;
+  // "rein-market" (JRA, from 2026-12): 本命 = highest REIN×market first-place probability.
+  // Absent on older saved picks and on NAR, where 本命 stays 1着適性1位.
+  mainBasis?: "rein-market";
 };
+
+// 中央の本命：AIとオッズを合わせた1着確率（reinMarketFirstProbability）の1位。2026-10〜12の発走前保存796Rで、
+// 1着適性1位の本命は1着24.9%・3着内56.5%（1番人気 32.9%・66.4%）、合わせた確率の1位は32.8%・65.7%。
+// 本命が1番人気と違うレースでは1着適性1位の3着内が44%と低く、単勝回収率も66%だった（docs/validation/ticket-odds-base-20261223.md）。
+function reinMarketMain(horses: MarkHorse[], order: MarkHorse[]): { main: MarkPick; rival: MarkPick } | null {
+  if (!horses.every((horse) => typeof horse.reinMarketFirstProbability === "number" && Number.isFinite(horse.reinMarketFirstProbability) && horse.reinMarketFirstProbability > 0)) return null;
+  const top = [...order].sort((a, b) => (b.reinMarketFirstProbability as number) - (a.reinMarketFirstProbability as number))[0];
+  const rankOf = (horse: MarkHorse) => order.indexOf(horse) + 1;
+  const second = order.find((horse) => horse.number !== top.number)!;
+  return {
+    main: { number: top.number, role: "本命", firstRank: rankOf(top) },
+    rival: { number: second.number, role: "対抗", firstRank: rankOf(second) },
+  };
+}
 
 export function selectPicks(
   horses: MarkHorse[],
@@ -90,8 +107,8 @@ export function selectPicks(
       longshotStatus: "unavailable",
     };
   }
-  const main: MarkPick = { number: order[0].number, role: "本命", firstRank: 1 };
-  const rival: MarkPick = { number: order[1].number, role: "対抗", firstRank: 2 };
+  let main: MarkPick = { number: order[0].number, role: "本命", firstRank: 1 };
+  let rival: MarkPick = { number: order[1].number, role: "対抗", firstRank: 2 };
   if (!options.marketReady) {
     return {
       status: "ready", main, rival, longshot: null, longshotCandidates: [],
@@ -99,6 +116,9 @@ export function selectPicks(
       longshotReason: "人気・市場評価がそろっていないため、穴候補は選定しません",
     };
   }
+  const combined = reinMarketMain(horses, order);
+  const mainBasis = combined ? "rein-market" as const : undefined;
+  if (combined) ({ main, rival } = combined);
   const [from, to] = LONGSHOT_ROLE_RANKS;
   const valueHorses: MarkPick[] = [];
   for (let rank = VALUE_ROLE_RANKS[0]; rank <= Math.min(VALUE_ROLE_RANKS[1], order.length); rank++) {
@@ -121,14 +141,14 @@ export function selectPicks(
   if (longshot) {
     return {
       status: "ready", main, rival, longshot, longshotCandidates,
-      longshotStatus: "selected", valueHorses, valueBasis: JRA_VALUE_BASIS,
+      longshotStatus: "selected", valueHorses, valueBasis: JRA_VALUE_BASIS, mainBasis,
     };
   }
   return {
     status: "ready", main, rival, longshot: null, longshotCandidates: [],
     longshotStatus: "none",
     longshotReason: "1着適性3〜6位に、4番人気以下かつ1着評価が市場を上回る馬がいません",
-    valueHorses, valueBasis: JRA_VALUE_BASIS,
+    valueHorses, valueBasis: JRA_VALUE_BASIS, mainBasis,
   };
 }
 

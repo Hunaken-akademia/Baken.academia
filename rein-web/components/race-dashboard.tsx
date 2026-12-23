@@ -2887,7 +2887,7 @@ function PickCards({ data, onHorse, children }: { data: Analysis; onHorse: (hors
         })}
       </div>
       <p className="mt-2 text-[11px] leading-5 text-slate-500">
-        本命・対抗・穴候補はREINの参考評価です。
+        本命・対抗・穴候補はREINの参考評価です。{picks.mainBasis === "rein-market" ? "本命はAIの評価とオッズを合わせた1着確率がいちばん高い馬、対抗は残りで1着適性がいちばん上の馬です。" : ""}
       </p>
       <ValueHorses data={data} onHorse={onHorse} />
       {children}
