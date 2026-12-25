@@ -135,3 +135,8 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* スマホのレース画面は横幅いっぱいに使う。枠が何重にもなって左右の余白が文字の場所を削っていたため、中の箱の左右だけ詰める。 */
+@media (max-width: 639px) {
+  .race-wide :is(.p-4, .p-5) { padding-inline: .625rem; }
+}

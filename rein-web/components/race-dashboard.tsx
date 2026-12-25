@@ -1102,7 +1102,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
   const firstLeader = firstOrder[0];
   const marketAgrees = firstLeader && marketFavorites.some((horse) => horse.number === firstLeader.number);
   return (
-    <div className={`rounded-3xl border-2 p-3 transition-colors sm:p-4 ${completePrediction ? "border-emerald-400/70 bg-emerald-400/[.025]" : "border-amber-400/70 bg-amber-400/[.025]"}`}>
+    <div className={`race-wide -mx-1 border-y-2 px-1 py-3 transition-colors sm:mx-0 sm:rounded-3xl sm:border-2 sm:p-4 ${completePrediction ? "border-emerald-400/70 bg-emerald-400/[.025]" : "border-amber-400/70 bg-amber-400/[.025]"}`}>
       <section aria-label="レース情報" className="mb-4 rounded-2xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-4 text-white sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
