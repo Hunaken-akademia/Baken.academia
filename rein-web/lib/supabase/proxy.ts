@@ -8,6 +8,9 @@ import {
 } from "@/lib/rein-access";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { protectMemberApiRequest } from "@/lib/api-budget";
+import { waitUntil } from "@vercel/functions";
+import { analyzedRace } from "@/lib/access-watch.mjs";
+import { noteRaceAccess } from "@/lib/access-watch-server";
 
 function isTrustedInternalRequest(request: NextRequest) {
   const secret = process.env.CRON_SECRET || "";
@@ -122,6 +125,14 @@ export async function updateSessionAndAuthorize(request: NextRequest) {
         : "地方競馬プランの利用権が必要です",
       requiredArea,
     );
+  }
+
+  // 会員ごとの閲覧記録（数えるだけで止めない）。2026-12-25 オーナー決定。
+  const raceKey = analyzedRace(request.nextUrl.pathname, request.nextUrl.searchParams);
+  const email = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : "";
+  if (raceKey && email) {
+    const write = noteRaceAccess({ email, raceKey });
+    if (write) waitUntil(write);
   }
 
   response.headers.set("cache-control", "private, no-store");
