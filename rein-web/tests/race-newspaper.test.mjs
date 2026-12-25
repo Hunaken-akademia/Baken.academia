@@ -69,7 +69,7 @@ test("予想は1着％と3着内％の両方を出し、1着％は全頭で100�
   const rows = buildNewspaper(base()).rows;
   assert.ok(Math.abs(rows.reduce((sum, r) => sum + r.win, 0) - 1) < 1e-9);
   assert.ok(rows.every(r => r.top3 >= r.win));
-  assert.deepEqual([0.004, 0.152, 0.3].map(paperPercent), ["<1%", "15%", "30%"]);
+  assert.deepEqual([0.004, 0.152, 0.3].map(paperPercent), ["1%未満", "15%", "30%"]);
 });
 test("ばんえい・障害では隊列と％を出さない", () => {
   const paper = buildNewspaper(base({ race: { league: "nar", title: "帯広 1R", course: "ばんえい200m", condition: "" } }));

@@ -14,7 +14,7 @@ export type NewspaperInput = {
   pace: { label: string }; confidence?: string | null; kindLabel?: string | null; free?: boolean;
 };
 // 1％に満たない馬を「0%」と書かない
-export const paperPercent = (value: number) => value < 0.01 ? "<1%" : `${Math.round(value * 100)}%`;
+export const paperPercent = (value: number) => value < 0.01 ? "1%未満" : `${Math.round(value * 100)}%`;
 export type PaperMark = "◎" | "○" | "▲" | "△" | "☆";
 export type PaperRow = {
   horse: Horse; mark: PaperMark | null; comment: string; win: number | null; top3: number | null;
