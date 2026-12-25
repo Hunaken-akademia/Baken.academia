@@ -30,6 +30,31 @@ export function roleProbabilities(horses: TicketHorse[]): RoleHorse[] {
   return horses.map((horse, index) => ({ ...horse, first: blended("first", index), second: blended("second", index), third: blended("third", index) }));
 }
 
+// 参考買い目の各馬の確率。発走前に全頭の単勝オッズがそろっていれば、オッズの確率の0.85乗 × 着順別REINの0.2乗
+// （レース内で正規化）を使う。2026-12の検証（docs/validation/ticket-odds-base-20261223.md）で、人気の順位を
+// 土台にするより中央の馬連・ワイド・馬単の的中が+2〜3pt多かった。オッズが欠けるとき（前日など）は従来の
+// 「人気70%＋着順別REIN30%」に戻す。
+export const ODDS_WEIGHT = 0.85;
+export const REIN_WEIGHT = 0.2;
+
+export function ticketRoleProbabilities(horses: TicketHorse[]): RoleHorse[] {
+  const oddsComplete = horses.length > 0 && horses.every((horse) => typeof horse.odds === "number" && Number.isFinite(horse.odds) && horse.odds > 0);
+  if (!oddsComplete) return roleProbabilities(horses);
+  const market = normalize(horses.map((horse) => 1 / (horse.odds as number)));
+  const learned = {
+    first: normalize(horses.map((horse) => horse.firstProbability ?? horse.reinScore)),
+    second: normalize(horses.map((horse) => horse.secondProbability ?? horse.reinScore)),
+    third: normalize(horses.map((horse) => horse.thirdProbability ?? horse.reinScore)),
+  };
+  const blend = (role: keyof typeof learned) => {
+    const logs = horses.map((_, index) => ODDS_WEIGHT * Math.log(Math.max(market[index], 1e-6)) + REIN_WEIGHT * Math.log(Math.max(learned[role][index], 1e-6)));
+    const peak = Math.max(...logs);
+    return normalize(logs.map((value) => Math.exp(value - peak)));
+  };
+  const first = blend("first"), second = blend("second"), third = blend("third");
+  return horses.map((horse, index) => ({ ...horse, first: first[index], second: second[index], third: third[index] }));
+}
+
 function add(values: Map<string, Candidate>, selection: number[], probability: number) {
   const key = selection.join("-");
   const existing = values.get(key);
@@ -38,7 +63,7 @@ function add(values: Map<string, Candidate>, selection: number[], probability: n
 }
 
 function candidates(horses: TicketHorse[]) {
-  let roles = roleProbabilities(horses);
+  let roles = ticketRoleProbabilities(horses);
   if (roles.length > 9) {
     roles = [...roles].sort((a, b) => Math.max(b.first, b.second, b.third) - Math.max(a.first, a.second, a.third)).slice(0, 9);
     const first = normalize(roles.map((horse) => horse.first));
