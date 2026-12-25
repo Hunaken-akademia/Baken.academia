@@ -6,6 +6,11 @@ import { buildNewspaper, paperPercent, type NewspaperInput } from "@/lib/race-ne
 import type { Horse } from "@/lib/horse-types";
 import s from "./race-newspaper.module.css";
 
+/** 「1%未満」は幅を取るので、「未満」だけ小さく出す。 */
+function Percent({ value }: { value: number }) {
+  const [number, below] = paperPercent(value).split(/(?=未満)/);
+  return <>{number}{below && <small>{below}</small>}</>;
+}
 function Num({ horse, round, strong }: { horse: Horse; round?: boolean; strong?: boolean }) {
   return <i data-gate={horse.gate ?? 0} className={`${s.num} ${round ? s.round : ""} ${strong ? s.strong : ""}`}>{horse.number}</i>;
 }
@@ -47,7 +52,7 @@ export function RaceNewspaper({ input, start, startsAt, updated, scratched, onHo
       <span className={`${s.mark} ${mark === "◎" ? s.red : ""}`}>{mark}</span><Num horse={horse} />
       <span className={s.name}><b>{horse.name}</b><span>{[horse.jockey?.replace(/\s+/g, ""), horse.style].filter(Boolean).join("　")}</span></span>
       <span className={s.odds}><b className={horse.odds !== null && horse.odds < 10 ? s.red : ""}>{horse.odds === null ? "—" : horse.odds.toFixed(1)}</b><span>{horse.popularity > 0 ? `${horse.popularity}番人気` : "当日"}</span></span>
-      <span className={s.pct}>{win === null || top3 === null ? "—" : <><b>{paperPercent(win)}</b>/{paperPercent(top3)}</>}</span>
+      <span className={s.pct}>{win === null || top3 === null ? "—" : <><b><Percent value={win} /></b>/<Percent value={top3} /></>}</span>
       <em className={s.comment}>{comment}</em>
       <span className={s.recent} aria-label={paper.recentLabel}>{recent.map((r, i) => <i key={i} data-rank={r.rank !== null && r.rank <= 3 ? r.rank : 0}>{r.rank ?? "－"}</i>)}</span>
     </button>)}
