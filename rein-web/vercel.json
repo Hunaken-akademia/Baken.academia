@@ -34,6 +34,10 @@
     {
       "path": "/api/cron/rein-push",
       "schedule": "* 22-23,0-12 * * *"
+    },
+    {
+      "path": "/api/cron/rein-access-watch",
+      "schedule": "10 14 * * *"
     }
   ],
   "functions": {
