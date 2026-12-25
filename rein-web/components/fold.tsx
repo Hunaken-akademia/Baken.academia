@@ -8,7 +8,7 @@ export function Fold({ id, title, hint, defaultOpen = false, className = "", chi
   useEffect(() => {
     try { const saved = window.localStorage.getItem(`rein-fold:${id}`); if (saved === "1" || saved === "0") setOpen(saved === "1"); } catch { /* 保存を読めない端末 */ }
   }, [id]);
-  return <details data-fold={id} open={open} className={`rounded-2xl border border-slate-700 bg-[#0c192a] ${className}`}
+  return <details data-fold={id} open={open} className={`rounded-2xl border border-slate-700 bg-panel ${className}`}
     onToggle={event => { const next = event.currentTarget.open; if (next === open) return; setOpen(next); try { window.localStorage.setItem(`rein-fold:${id}`, next ? "1" : "0"); } catch { /* 保存できない端末 */ } }}>
     <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-slate-100">
       <span className="min-w-0">{title}{hint && <span className="mt-0.5 block text-[11px] font-normal leading-4 text-slate-400">{hint}</span>}</span>

@@ -9,7 +9,7 @@ const pct = (n: number, d: number) => d ? `${Math.round(n / d * 1000) / 10}%` : 
 const yen = (n: number) => `${n.toLocaleString()}円`;
 const timeJst = (iso: string | null) => iso && Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(11, 16) : null;
 const tagTone: Record<HubTag["group"], string> = {
-  graded: "bg-yellow-200 text-[#07111f]", teppan: "bg-amber-300 text-[#07111f]", solid: "bg-sky-300 text-[#07111f]", middle: "bg-slate-300 text-[#07111f]", rough: "bg-rose-400 text-[#07111f]",
+  graded: "bg-yellow-200 text-paper", teppan: "bg-amber-300 text-paper", solid: "bg-sky-300 text-paper", middle: "bg-slate-300 text-paper", rough: "bg-rose-400 text-paper",
   value: "border border-amber-300/60 text-amber-100", fav: "border border-yellow-200/60 text-yellow-100",
 };
 const isKind = (group: HubGroup): group is RaceKind => group === "solid" || group === "middle" || group === "rough";
@@ -53,7 +53,7 @@ export function RaceFinder({ league, onOpen }: { league: League; onOpen: (raceId
   const results = ended && isKind(group) ? rows.map(row => judged(row.finder, hubClosed(row, now))).filter((v): v is boolean => v !== null) : [];
   const reference = FINDER_REFERENCE[league];
   const teppan = league === "nar" ? naviStat("nar", "teppan") : null, base = naviBase(league);
-  return <section aria-label="これからの狙い目レース" data-testid="race-finder" className="mt-5 rounded-2xl border border-rose-400/30 bg-[#0c192a] p-4 sm:p-5">
+  return <section aria-label="これからの狙い目レース" data-testid="race-finder" className="mt-5 rounded-2xl border border-rose-400/30 bg-panel p-4 sm:p-5">
     <h2 className="font-bold text-rose-100">🎯 これからの狙い目レース</h2>
     <p className="mt-1 text-xs leading-5 text-slate-400">本日のレースを発走順に並べ、レースの型（固め・中穴・荒れそう）{league === "nar" ? "・鉄板" : "・重賞"}・妙味馬・お気に入りの出走を札で示します。ボタンで絞り込めます。</p>
     <div role="group" aria-label="レースの区分" className="mt-3 flex gap-1 overflow-x-auto pb-1 text-sm" data-no-swipe>
@@ -98,7 +98,7 @@ export function RaceFinder({ league, onOpen }: { league: League; onOpen: (raceId
             {done && f?.result && <span className="shrink-0 text-right">
               {isKind(group) && (hit !== null ? <b data-finder-hit={hit ? "hit" : "miss"} className={`mr-1 text-xl ${hit ? "text-emerald-300" : "text-rose-300"}`}>{hit ? "○" : "✕"}</b> : <span className="mr-1 text-[10px] text-slate-500">参考外</span>)}
               {f.teppan && f.favoriteFinish ? <b className={`mr-1 text-sm ${f.favoriteFinish === 1 ? "text-emerald-300" : f.favoriteFinish <= 3 ? "text-sky-200" : "text-rose-300"}`}>1番人気{f.favoriteFinish}着</b> : null}
-              <span className="text-sm font-bold">{yen(f.result.payout)}</span>{f.result.payout >= 10_000 && <span className="ml-1 rounded bg-amber-300 px-1 text-[10px] font-bold text-[#07111f]">万馬券</span>}
+              <span className="text-sm font-bold">{yen(f.result.payout)}</span>{f.result.payout >= 10_000 && <span className="ml-1 rounded bg-amber-300 px-1 text-[10px] font-bold text-paper">万馬券</span>}
               <span className="block text-[11px] text-slate-400">3連単 {f.result.selection}{f.result.popularity ? `（${f.result.popularity}番人気）` : ""}</span>
             </span>}
           </button></li>;

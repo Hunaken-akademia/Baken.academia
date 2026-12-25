@@ -54,7 +54,7 @@ export function TrackReferencePanel({ race }: { race: Race }) {
   }, [key, league, venue, date, attempt]);
   const data = state.key === key ? state.data : undefined;
   const latest = data?.records[0], turf = /芝|障/.test(race.course);
-  return <section aria-label="馬場の参考情報" className="mb-4 min-w-0 rounded-2xl border border-cyan-300/25 bg-[#0c192a] p-4 text-sm text-slate-300">
+  return <section aria-label="馬場の参考情報" className="mb-4 min-w-0 rounded-2xl border border-cyan-300/25 bg-panel p-4 text-sm text-slate-300">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-white">馬場の参考情報{venue ? ` ・ ${venue}` : ""}</h2><span className="rounded bg-slate-700/60 px-2 py-1 text-xs">参考表示</span></div>
     {league === "jra" ? <p className="mt-2 text-xs leading-5 text-slate-400">クッション値は芝の表面の硬さの目安です。ダートの評価や、逃げ・差しの有利不利をこの値だけで判断するものではありません。</p> : <p className="mt-2 text-xs leading-5 text-slate-400">地方のクッション値は取得できていません。取得済みの砂厚の測定記録・整備告知を表示します。砂厚はクッション値とは別の指標です。</p>}
     {!venue || !validTrackDate(date) ? <p className="mt-3">対象の競馬場・開催日を確認できません。</p> : !data ? <p role="status" className="mt-3">{state.key === key && state.error ? <>{state.error}<button type="button" onClick={() => setAttempt(n => n+1)} className="ml-2 min-h-11 text-cyan-200 underline">再取得</button></> : "公式の参考情報を確認中…"}</p> : <>

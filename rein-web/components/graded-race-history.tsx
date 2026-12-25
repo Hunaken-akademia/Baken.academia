@@ -24,7 +24,7 @@ export function GradedRaceHistory({graded,currentYear,onSimulate}:{graded:Graded
   const scenario=PACE_SCENARIOS.find(s=>s.id===view.scenario)!;
   const historicalLabel=`${edition.year}年 ${graded.name}：勝ち馬は${view.position}、序盤は${view.pace.label}`;
   const changed=edition.venue!==graded.recent[0].venue||edition.distanceM!==graded.recent[0].distanceM||edition.surface!==graded.recent[0].surface;
-  return <section aria-label="重賞の過去傾向と展開" data-testid="graded-history" className="mb-5 min-w-0 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-[#151d2b] to-[#0c192a] p-4 sm:p-5">
+  return <section aria-label="重賞の過去傾向と展開" data-testid="graded-history" className="mb-5 min-w-0 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-panel to-panel p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold text-amber-300">定例重賞・過去傾向</p><h2 className="mt-1 text-lg font-bold">{graded.grade}・{graded.name}</h2></div><span className="rounded-full bg-amber-400/10 px-3 py-1 text-xs text-amber-200">当年を除く直近{graded.editions}回</span></div>
     <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-5">{[["1番人気の勝利",graded.favoriteWinRate],["1〜3番人気の勝利",graded.top3PopularityWinRate],["6番人気以下の勝利",graded.sixPlusWinRate],["10番人気以下が3着内",graded.tenPlusPlacedRate],["1〜4枠の勝利",graded.innerGateWinRate]].map(([label,value])=><div key={String(label)} className="min-w-0 rounded-xl border border-slate-700 bg-black/15 p-3"><p className="text-xs text-slate-400">{label}</p><p className="mt-1 text-lg font-bold">{percent(value as number|null)}</p></div>)}</div>
     <p className="mt-3 text-xs leading-5 text-slate-300">勝ち馬が最初の通過地点で3番手以内：{percent(graded.frontWinRate)}（通過順あり{graded.frontSamples}回）。</p>

@@ -112,11 +112,11 @@ function JockeyMemo({ name, memo, onSave }: { name: string; memo: string; onSave
     <details data-testid="jockey-memo" className="mt-2 rounded-xl border border-slate-700 bg-black/15 px-3" data-no-swipe>
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-200">📝 {name}のメモ{memo && <span className="min-w-0 flex-1 truncate text-xs text-slate-400">{memo.split("\n")[0]}</span>}</summary>
       <textarea aria-label={`${name}のメモ`} value={text} maxLength={JOCKEY_MEMO_LIMIT} rows={3} onChange={(event) => setText(event.target.value)} placeholder="得意な条件、気づいたことなど（自分だけが見られます）"
-        className="w-full rounded-lg border border-slate-600 bg-[#07111f] p-2 text-base text-white" />
+        className="w-full rounded-lg border border-slate-600 bg-paper p-2 text-base text-white" />
       <div className="mb-3 mt-1 flex items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500">{text.length}/{JOCKEY_MEMO_LIMIT}文字</span>
         <button type="button" disabled={saving || text.trim() === memo} onClick={async () => { setSaving(true); await onSave(text); setSaving(false); }}
-          className="min-h-11 rounded-lg bg-amber-300 px-4 text-sm font-bold text-[#07111f] disabled:opacity-40">{saving ? "保存中…" : "保存"}</button>
+          className="min-h-11 rounded-lg bg-amber-300 px-4 text-sm font-bold text-paper disabled:opacity-40">{saving ? "保存中…" : "保存"}</button>
       </div>
     </details>
   );
@@ -136,7 +136,7 @@ export function FavoriteEntries({ league, day, onOpen }: { league: League; day: 
   }, [league, day]);
   const label = day === "today" ? "今日" : "明日";
   return (
-    <section aria-label={`${label}のお気に入り出走`} data-testid="favorite-entries" className="mt-5 rounded-2xl border border-amber-300/25 bg-[#0c192a] p-4 sm:p-5">
+    <section aria-label={`${label}のお気に入り出走`} data-testid="favorite-entries" className="mt-5 rounded-2xl border border-amber-300/25 bg-panel p-4 sm:p-5">
       <div className="flex items-center gap-2"><Star aria-hidden="true" className="size-5 fill-amber-300 text-amber-300" /><h2 className="font-bold">{label}のお気に入り出走</h2></div>
       {error ? <p role="status" className="mt-2 text-sm text-amber-200">{error}</p>
         : !data ? <p role="status" className="mt-2 text-sm text-slate-400">確認中…</p>

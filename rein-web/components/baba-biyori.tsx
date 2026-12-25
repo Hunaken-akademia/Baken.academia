@@ -241,5 +241,5 @@ export function BabaBiyori({ embedded = false, initialVenue }: { embedded?: bool
 
 function Shell({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
   if (embedded) return <div data-testid="baba-biyori-embedded" className="space-y-4 px-2 pb-3 pt-1 text-slate-100">{children}</div>;
-  return <main className="min-h-screen bg-[#07111f] px-3 pb-16 pt-6 text-slate-100"><div className="mx-auto max-w-2xl space-y-4">{children}</div></main>;
+  return <main className="min-h-screen bg-paper px-3 pb-16 pt-6 text-slate-100"><div className="mx-auto max-w-2xl space-y-4">{children}</div></main>;
 }

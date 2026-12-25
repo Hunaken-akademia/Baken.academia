@@ -1,0 +1,70 @@
+/* 競馬新聞ページ。大きさは rem（☰メニューの「文字の大きさ」に合わせて変わる）。 */
+.paper { max-width: 48rem; margin: 0 auto; background: #f5f1e6; color: #16150f; line-height: 1.5; font-size: .875rem; border-bottom: 1px solid #16150f; }
+.red { color: #c4201f !important; }
+.mast { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; padding: .5rem .625rem .4rem; border-bottom: 4px double #16150f; }
+.title { font: 900 clamp(1.5rem, 7.8vw, 2.4rem)/1.15 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: .06em; white-space: nowrap; }
+.date { font-size: .6875rem; text-align: right; line-height: 1.45; }
+.race { background: #0f4a35; color: #fff; padding: .55rem .625rem; display: flex; justify-content: space-between; align-items: center; gap: .625rem; }
+.race h1 { font-size: 1.2rem; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+.race p { font-size: .75rem; }
+.start { text-align: right; white-space: nowrap; }
+.start b { display: block; font-size: 1.45rem; font-weight: 900; line-height: 1.2; color: #ffe07a; }
+.head { padding: .75rem .625rem .7rem; border-bottom: 1px solid #16150f; }
+.headline { font: 900 1.4rem/1.38 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.sub { margin-top: .3rem; font-weight: 700; color: #0f4a35; }
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.facts > div { padding: .45rem .25rem; text-align: center; }
+.facts > div + div { border-left: 1px solid #b9b19b; }
+.facts dt { font-size: .6875rem; color: #55503f; }
+.facts dd { font-size: .95rem; font-weight: 900; line-height: 1.35; }
+.bar { background: #16150f; color: #fff; font-size: .875rem; font-weight: 900; padding: .3rem .625rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.bar small { font-size: .6875rem; font-weight: 400; color: #ddd6c2; text-align: right; }
+.bets { background: #fffdf6; }
+.bets > div { display: grid; grid-template-columns: 3.9rem 1fr 2.4rem; padding: .4rem .625rem; border-bottom: 1px solid #ddd5c0; align-items: baseline; }
+.betType { font-weight: 900; }
+.bets div > p { font-size: 1rem; font-weight: 700; }
+.bets strong { color: #c4201f; font-weight: 900; font-size: 1.125rem; }
+.bets div > p > span { display: inline-block; white-space: nowrap; }
+.bets div > p > span + span:not(:empty) { margin-left: .1rem; }
+.bets div:last-of-type > p > span { margin-right: .4rem; }
+.bets small { font-size: .75rem; text-align: right; color: #55503f; }
+.note { padding: .5rem .625rem; font-size: .75rem; line-height: 1.6; color: #55503f; }
+.th, .row { display: grid; grid-template-columns: 1.5rem 1.75rem minmax(0, 1fr) 3.5rem 6.1rem; column-gap: .19rem; align-items: center; padding: .35rem .375rem .35rem .19rem; width: 100%; }
+.th { background: #e4dcc6; font-size: .6875rem; font-weight: 700; text-align: center; padding-top: .15rem; padding-bottom: .15rem; }
+.th span:nth-child(3) { text-align: left; padding-left: .19rem; }
+.row { border-bottom: 1px solid #cfc6ae; text-align: left; cursor: pointer; }
+.row:focus-visible { outline: 3px solid #0f4a35; outline-offset: -3px; }
+.on { background: #fff9dc; }
+.mark { text-align: center; font-size: 1.3rem; font-weight: 900; line-height: 1; }
+.num { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid #16150f; font-style: normal; font-weight: 900; font-size: 1rem; line-height: 1; background: #fff; color: #16150f; }
+.num[data-gate="2"] { background: #1a1a1a; color: #fff; }
+.num[data-gate="3"] { background: #d3262b; color: #fff; }
+.num[data-gate="4"] { background: #1f55c4; color: #fff; }
+.num[data-gate="5"] { background: #f3d02f; }
+.num[data-gate="6"] { background: #177a3b; color: #fff; }
+.num[data-gate="7"] { background: #f0861f; }
+.num[data-gate="8"] { background: #f3a0bd; }
+.round { border-radius: 50%; width: 1.6rem; height: 1.6rem; font-size: .875rem; }
+.strong { outline: 3px solid #c4201f; }
+.name { min-width: 0; padding-left: .19rem; }
+.name b { display: block; font-size: 1rem; font-weight: 900; line-height: 1.3; letter-spacing: -.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name span { display: block; font-size: .75rem; line-height: 1.4; color: #3f3b2e; }
+.mark, .row > .num { grid-row: 1 / span 2; }
+.comment { grid-column: 3 / 5; padding-left: .19rem; font-style: normal; font-size: .75rem; line-height: 1.4; font-weight: 700; color: #0f4a35; }
+.odds, .pct { text-align: center; }
+.odds b { display: block; font-size: 1.05rem; font-weight: 900; line-height: 1.2; }
+.odds span { font-size: .6875rem; color: #55503f; white-space: nowrap; }
+.pct { font-size: 1rem; font-weight: 700; white-space: nowrap; letter-spacing: -.03em; }
+.pct b { font-size: 1.2rem; font-weight: 900; color: #0f4a35; }
+.recent { display: flex; gap: 2px; justify-content: center; }
+.recent i { flex: 0 0 1.35rem; height: 1.25rem; display: grid; place-items: center; font-style: normal; font-size: .8125rem; font-weight: 700; border: 1px solid #b9b19b; background: #fff; }
+.recent i[data-rank="1"] { background: #c4201f; border-color: #c4201f; color: #fff; }
+.recent i[data-rank="2"] { background: #f6c9b8; }
+.recent i[data-rank="3"] { background: #fbe6d8; }
+.lanes { display: grid; gap: 4px; background: #cfe3c4; padding: .5rem .375rem; }
+.lanes > div { background: #e6f1df; padding: .3rem .2rem .4rem; text-align: center; }
+.lanes b { font-size: .75rem; font-weight: 900; }
+.lanes > div > div { margin-top: .25rem; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.view { padding: .625rem; font-size: .9375rem; line-height: 1.8; }
+.course { padding: .55rem .625rem; line-height: 1.7; }
+.foot { border-top: 1px solid #16150f; padding: .55rem .625rem .9rem; font-size: .6875rem; color: #55503f; }

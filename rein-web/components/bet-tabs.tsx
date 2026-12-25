@@ -14,7 +14,7 @@ type Horse = { number: number; odds: number | null; name?: string; popularity?: 
 // 狙い目ナビ：このレースの型と、同じ型のレースの過去の傾向。
 export function RaceNavi({ league, horses, main }: { league: League; horses: Horse[]; main: number | null | undefined }) {
   const type = raceType(league, horses, main);
-  if (!type) return <section aria-label="狙い目ナビ" data-testid="race-navi" className="mt-3 rounded-xl border border-slate-700 bg-[#0c192a] p-3 text-xs text-slate-400">🎯 狙い目ナビ：全頭の単勝オッズがそろうと、このレースの型を判定します。</section>;
+  if (!type) return <section aria-label="狙い目ナビ" data-testid="race-navi" className="mt-3 rounded-xl border border-slate-700 bg-panel p-3 text-xs text-slate-400">🎯 狙い目ナビ：全頭の単勝オッズがそろうと、このレースの型を判定します。</section>;
   const key = naviKey(league, type), meta = NAVI_LABELS[key], s = naviStat(league, key), base = naviBase(league);
   return <section aria-label="狙い目ナビ" data-testid="race-navi" data-navi={key} className={`mt-3 rounded-xl border p-3 ${naviTone[key]}`}>
     <p className="text-xs text-slate-300">🎯 狙い目ナビ</p>
@@ -38,11 +38,11 @@ export function BetTabs({ league, horses, main, tickets, held, summary }: { leag
   // 買い目が保留のとき・型を判定できないときは、要約だけをそのまま出す。
   const alone = summary ? <div className="mt-3 rounded-xl border border-sky-300/30 bg-sky-300/[.05] p-3">{summary}</div> : null;
   if (held) return alone;
-  if (!type || !built) return <>{alone}<section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-slate-700 bg-[#0c192a] p-3 text-xs text-slate-400">買い方タブ：全頭の単勝オッズがそろうと、目的別の買い方と過去の成績を表示します。</section></>;
+  if (!type || !built) return <>{alone}<section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-slate-700 bg-panel p-3 text-xs text-slate-400">買い方タブ：全頭の単勝オッズがそろうと、目的別の買い方と過去の成績を表示します。</section></>;
   const showAll = picked === "all" && !!summary;
   const active = built.tabs.find(t => t.key === (picked ?? built.recommended ?? "single")) ?? built.tabs[0];
   const period = statsPeriod(league), rows = tabStats(league, type.statKinds), all = allTabStats(league);
-  return <section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-amber-300/30 bg-[#0c192a] p-3">
+  return <section aria-label="買い方タブ" data-testid="bet-tabs" className="mt-3 rounded-xl border border-amber-300/30 bg-panel p-3">
     <div className="flex items-baseline justify-between gap-2">
       <h2 className="text-sm font-bold text-amber-100">参考買い目・買い方タブ</h2>
       <span className="text-[11px] text-slate-400">このレースは<b className="text-white">{type.teppan && league === "nar" ? "鉄板" : type.label}</b></span>
@@ -92,7 +92,7 @@ export function MyPickCheck({ horses, marks, scratched }: { horses: PickHorse[];
   const toggle = (n: number) => setSelected(s => s.includes(n) ? s.filter(x => x !== n) : s.length >= MAX_PICK ? s : [...s, n].sort((a, b) => a - b));
   const tone = { miss: "border-amber-300/40 bg-amber-300/[.07] text-amber-100", warn: "border-rose-400/30 bg-rose-400/[.05] text-rose-100", good: "border-emerald-400/30 bg-emerald-400/[.05] text-emerald-100", info: "border-slate-600 text-slate-300" };
   const icon = { miss: "👀", warn: "⚠️", good: "✅", info: "ℹ️" };
-  return <section aria-label="自分の予想チェック" data-testid="my-pick-check" className="mt-4 rounded-xl border border-cyan-300/30 bg-[#0c192a] p-3">
+  return <section aria-label="自分の予想チェック" data-testid="my-pick-check" className="mt-4 rounded-xl border border-cyan-300/30 bg-panel p-3">
     <h2 className="text-sm font-bold text-cyan-100">📝 自分の予想チェック</h2>
     <p className="mt-1 text-xs leading-5 text-slate-400">買いたい馬を選ぶと（最大{MAX_PICK}頭）、REINのデータから見落としと気になる点を教えます。決めるのはあなたです。</p>
     <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="馬を選ぶ">

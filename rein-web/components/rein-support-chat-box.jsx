@@ -32,7 +32,7 @@ function ReinChatBox({token,email,theme}) {
  const section=useRef(null),end=useRef(null),submission=useRef(null),busy=useRef(false),generation=useRef(0),reading=useRef('');
  const target=admin?selected:email;
  const light=theme==='light';
- const c=light?{bg:'#fff',field:'#f1f5f9',text:'#18332d',muted:'#526475',border:'#c6d7df',bubble:'#e6f4ef'}:{bg:'#13243a',field:'#0d1b2c',text:'#eff7ff',muted:'#aec1d5',border:'#315371',bubble:'#214b5c'};
+ const c=light?{bg:'#fffdf6',field:'#f5f1e6',text:'#16150f',muted:'#55503f',border:'#cfc6ae',bubble:'#dfeadb'}:{bg:'#13243a',field:'#0d1b2c',text:'#eff7ff',muted:'#aec1d5',border:'#315371',bubble:'#214b5c'};
  const field={width:'100%',boxSizing:'border-box',background:c.field,color:c.text,border:`1px solid ${c.border}`,borderRadius:8,padding:10,fontSize:16,fontFamily:'inherit'};
  const refreshInbox=useCallback(async()=>{
   const data=await request(token,{mode:'inbox'});setAdmin(data.admin);setThreads(data.threads);setUnread(data.unread);
@@ -104,7 +104,7 @@ function ReinChatBox({token,email,theme}) {
      <div style={{fontSize:11,color:c.muted,textAlign:'right'}}>{message.length} / 2,000文字</div>
      <label style={{display:'block',fontSize:12,margin:'8px 0'}}>📷 画像を添付（1枚・自動で縮小）<input type="file" accept="image/jpeg,image/png,image/webp" disabled={sending||processing} onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;setProcessing(true);setError('');try{setImage(await prepareImage(f));edit();}catch(err){setError(err.message);}finally{setProcessing(false);}}}/></label>
      {image&&<div><img src={image} alt="送信前の添付画像" style={{maxWidth:'100%',maxHeight:180}}/><button type="button" disabled={sending} onClick={()=>{setImage(null);edit();}}>画像を外す</button></div>}
-     <button type="submit" disabled={sending||processing||(!message.trim()&&!image)} style={{width:'100%',border:0,borderRadius:9,padding:12,background:'#286fa4',color:'#fff',fontWeight:800,cursor:'pointer'}}>{processing?'画像を準備中…':sending?'送信中…':admin?'運営から返信する':'運営に送信する'}</button>
+     <button type="submit" disabled={sending||processing||(!message.trim()&&!image)} style={{width:'100%',border:0,borderRadius:9,padding:12,background:'#0f4a35',color:'#fff',fontWeight:800,cursor:'pointer'}}>{processing?'画像を準備中…':sending?'送信中…':admin?'運営から返信する':'運営に送信する'}</button>
     </form>
    </>}
    {error&&<p role="alert" style={{color:light?'#b42318':'#ffb5ab',fontSize:12}}>{error}</p>}

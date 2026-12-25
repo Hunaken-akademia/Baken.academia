@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "REIN｜馬券アカデミア", short_name: "REIN", start_url: "/", scope: "/", display: "standalone",
-    background_color: "#07111f", theme_color: "#07111f", lang: "ja",
+    background_color: "#f5f1e6", theme_color: "#f5f1e6", lang: "ja",
     icons: [
       { src: "/rein-icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/rein-icon-512.png", sizes: "512x512", type: "image/png" },

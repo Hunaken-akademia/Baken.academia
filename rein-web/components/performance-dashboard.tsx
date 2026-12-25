@@ -27,7 +27,7 @@ export function PerformanceDashboard({ league }: { league: "jra" | "nar" }) {
     return () => controller.abort();
   }, [open, days, league, retry]);
   return (
-    <section aria-label="REINの成績" data-testid="performance-dashboard" className="mt-5 rounded-2xl border border-emerald-300/25 bg-[#0c192a] text-white">
+    <section aria-label="REINの成績" data-testid="performance-dashboard" className="mt-5 rounded-2xl border border-emerald-300/25 bg-panel text-white">
       <details onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary className="flex min-h-14 cursor-pointer items-center gap-2 p-4 sm:px-5">
           <BarChart3 aria-hidden="true" className="size-5 text-emerald-300" />
@@ -53,7 +53,7 @@ export function PerformanceDashboard({ league }: { league: "jra" | "nar" }) {
               <h3 className="mt-5 text-sm font-bold">印の成績（1点100円）</h3>
               <div className="mt-2 overflow-hidden rounded-xl border border-slate-700">
                 <table className="w-full table-fixed text-right text-xs">
-                  <thead className="bg-[#142038] text-slate-300"><tr><th scope="col" className="w-[22%] p-2 text-left">印</th><th scope="col" className="p-2">勝率</th><th scope="col" className="p-2">複勝率</th><th scope="col" className="p-2">単勝<br />回収率</th><th scope="col" className="p-2">複勝<br />回収率</th></tr></thead>
+                  <thead className="bg-panel-2 text-slate-300"><tr><th scope="col" className="w-[22%] p-2 text-left">印</th><th scope="col" className="p-2">勝率</th><th scope="col" className="p-2">複勝率</th><th scope="col" className="p-2">単勝<br />回収率</th><th scope="col" className="p-2">複勝<br />回収率</th></tr></thead>
                   <tbody>{data.marks.map((mark) => {
                     const winRoi = rate(mark.winReturn, mark.races * 100), placeRoi = rate(mark.placeReturn, mark.races * 100);
                     return <tr key={mark.key} className="border-t border-slate-800"><th scope="row" className="p-2 text-left font-semibold">{mark.label}<span className="block text-[10px] font-normal text-slate-500">{mark.races}R・連対{pct(rate(mark.top2, mark.races))}</span></th><td className="p-2">{pct(rate(mark.wins, mark.races))}</td><td className="p-2">{pct(rate(mark.top3, mark.races))}</td><td className={`p-2 font-bold ${roiClass(winRoi)}`}>{pct(winRoi)}</td><td className={`p-2 font-bold ${roiClass(placeRoi)}`}>{pct(placeRoi)}</td></tr>;
@@ -69,7 +69,7 @@ export function PerformanceDashboard({ league }: { league: "jra" | "nar" }) {
                 </div>
                 <div className="mt-2 overflow-hidden rounded-xl border border-slate-700">
                   <table className="w-full table-fixed text-right text-xs">
-                    <thead className="bg-[#142038] text-slate-300"><tr><th scope="col" className="w-[24%] p-2 text-left">券種</th><th scope="col" className="p-2">的中率</th><th scope="col" className="w-[34%] p-2">払戻／投資</th><th scope="col" className="p-2">回収率</th></tr></thead>
+                    <thead className="bg-panel-2 text-slate-300"><tr><th scope="col" className="w-[24%] p-2 text-left">券種</th><th scope="col" className="p-2">的中率</th><th scope="col" className="w-[34%] p-2">払戻／投資</th><th scope="col" className="p-2">回収率</th></tr></thead>
                     <tbody>{data.tickets.map((ticket) => {
                       const stats: TicketStats = group === "合計" ? ticket.total : ticket.tiers[group];
                       const roi = rate(stats.returned, stats.stake);
