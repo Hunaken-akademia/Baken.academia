@@ -85,7 +85,7 @@ function contextData(id, empty = false) {
       await panel.getByLabel('馬比較の並び順').selectOption('second');
       assert.match(await panel.locator('article').first().innerText(), /比較テストホース8/);
       await panel.getByRole('button', { name: '2 比較テストホース2の詳細を見る', exact: true }).click();
-      assert.equal(await page.getByRole('tab', { name: '馬の詳細', exact: true }).getAttribute('aria-selected'), 'true');
+      assert.equal(await page.getByRole('tab', { name: '各馬', exact: true }).getAttribute('aria-selected'), 'true');
       const previous = page.getByRole('region', { name: '前走との条件比較', exact: true });
       await previous.getByText('-200m 短縮', { exact: true }).waitFor();
       assert.match(await previous.innerText(), /掲載前走から13日/);

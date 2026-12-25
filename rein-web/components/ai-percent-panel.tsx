@@ -14,7 +14,7 @@ export function AiPercentPanel({ horses, league, rolesReady }: { horses: Percent
   }, [horses, rolesReady]);
   const stats = ROLE_RANK_STATS[league];
   return (
-    <section data-testid="ai-percent" className="mb-6 rounded-2xl border border-cyan-300/25 bg-[#0c192a] p-4 sm:p-5">
+    <section data-testid="ai-percent" className="mb-6 rounded-2xl border border-cyan-300/25 bg-panel p-4 sm:p-5">
       <p className="text-xs font-semibold tracking-widest text-cyan-300">AIの％</p>
       <h2 className="mt-1 text-lg font-bold">どれくらい来るかを％で見る</h2>
       <p className="mt-1 text-xs leading-5 text-slate-400">過去のレースと照らして、実際の結果とほぼ合っていた％だけを出しています。1着％・3着内％はいまのオッズから計算するので、オッズが動くと変わります。</p>

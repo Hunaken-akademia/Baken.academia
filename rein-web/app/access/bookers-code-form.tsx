@@ -55,11 +55,11 @@ export function BookersCodeForm() {
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={32}
-        className="mt-3 w-full rounded-xl border border-slate-600 bg-black/20 px-4 py-3 text-center font-mono text-lg tracking-[.2em] text-slate-100 placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none"
+        className="mt-3 w-full rounded-xl border border-slate-600 bg-black/20 px-4 py-3 text-center font-mono text-lg tracking-[.2em] text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
       />
       <button
         disabled={busy || !code.trim()}
-        className="mt-3 w-full rounded-xl bg-cyan-400 px-4 py-3 font-bold text-[#07111f] transition hover:bg-cyan-300 disabled:opacity-50"
+        className="mt-3 w-full rounded-xl bg-cyan-400 px-4 py-3 font-bold text-paper transition hover:bg-cyan-300 disabled:opacity-50"
       >
         {busy ? "確認中…" : "合言葉で利用開始"}
       </button>

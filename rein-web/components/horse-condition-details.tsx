@@ -7,7 +7,7 @@ export function HorseConditionDetails({ horse, dateFrom, dateTo }: { horse: Hors
   const own = HORSE_CONDITIONS.map(label => ({ label, factor: factors.find(item => item.label === label) }));
   const other = factors.filter(item => !HORSE_CONDITIONS.some(label => label === item.label));
   return (
-    <section aria-label="馬の条件別成績" className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-[#0c192a]">
+    <section aria-label="馬の条件別成績" className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-panel">
       <div className="p-4">
         <h3 className="font-bold text-white">条件別成績・通算との比較</h3>
         <p className="mt-1 text-xs leading-5 text-slate-400">馬自身の実績を比較。3着内率の通算差は、得意条件を探す参考です。</p>

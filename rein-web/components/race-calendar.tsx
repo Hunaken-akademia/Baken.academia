@@ -100,8 +100,8 @@ export function RaceCalendar({
   const grouped = useMemo(() => days.map((day) => ({ ...day, label: dateLabel(day.date) })), [days]);
 
   return (
-    <section className="mt-5 overflow-hidden rounded-2xl border border-slate-700 bg-[#0c192a]">
-      <header className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-emerald-950/80 to-[#10233a] px-4 py-3">
+    <section className="mt-5 overflow-hidden rounded-2xl border border-slate-700 bg-panel">
+      <header className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-emerald-950/80 to-panel-2 px-4 py-3">
         <div className="flex items-center gap-2">
           <CalendarDays className="size-5 text-emerald-300" />
           <h2 className="font-black text-white">開催一覧</h2>

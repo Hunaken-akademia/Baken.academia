@@ -50,9 +50,9 @@ function IdeaBox() {
     <p className="text-sm font-bold">💡 こんな通知がほしい！を募集中</p>
     <p className="mb-2 mt-0.5 text-xs leading-5 text-slate-400">「こういう時に知らせてほしい」を気軽に書いてください。運営チャットに届きます。</p>
     <textarea value={text} rows={2} maxLength={400} placeholder="例：1番人気が危ないレース／買ったレースの結果が出たら" onChange={event => { setText(event.target.value.slice(0, 400)); if (state !== "busy") setState("idle"); }}
-      className="w-full rounded-lg border border-slate-600 bg-[#07111f] px-2 py-1.5 text-sm text-slate-100" />
+      className="w-full rounded-lg border border-slate-600 bg-paper px-2 py-1.5 text-sm text-slate-100" />
     <div className="mt-1.5 flex items-center gap-3">
-      <button type="button" onClick={send} disabled={blocked} className="rounded-full bg-cyan-300 px-4 py-1.5 text-[13px] font-bold text-[#07111f] disabled:opacity-50">送る</button>
+      <button type="button" onClick={send} disabled={blocked} className="rounded-full bg-cyan-300 px-4 py-1.5 text-[13px] font-bold text-paper disabled:opacity-50">送る</button>
       {state === "done" && <span className="text-xs text-emerald-300">ありがとうございます！運営に届きました。</span>}
       {state === "error" && <span className="text-xs text-rose-300">送れませんでした。もう一度お試しください。</span>}
     </div>
@@ -129,7 +129,7 @@ export function ReinPushSettings() {
   const box = "mb-3 rounded-xl bg-white/5 p-3 text-[13px] leading-6 text-slate-200";
 
   return <dialog ref={dialog} data-testid="push-settings" data-no-swipe aria-labelledby="rein-push-title" onCancel={event => { event.preventDefault(); setOpen(false); }} onClick={event => { if (event.target === dialog.current) setOpen(false); }}
-    className="m-auto max-h-[90dvh] w-[min(480px,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-[#0b1727] p-0 text-white backdrop:bg-black/75">
+    className="m-auto max-h-[90dvh] w-[min(480px,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-panel p-0 text-white backdrop:bg-black/75">
     {open && <>
       <div className="p-4 text-sm leading-7">
         <h2 id="rein-push-title" className="text-lg font-bold">📳 通知の設定</h2>
@@ -146,7 +146,7 @@ export function ReinPushSettings() {
         </div>}
         {support === "inapp" && <p className={box}>LINE などのアプリの中では通知を受け取れません。Safari（iPhone）か Chrome（Android）で REIN を開いてください。</p>}
         {support === "unsupported" && <p className={box}>このブラウザは通知に対応していません。iPhone はホーム画面に追加した REIN、Android は Chrome でお使いください。</p>}
-        {support === "ok" && <div className="mb-1.5 flex items-center justify-between gap-3 rounded-xl bg-cyan-300 p-3 font-bold text-[#07111f]">
+        {support === "ok" && <div className="mb-1.5 flex items-center justify-between gap-3 rounded-xl bg-cyan-300 p-3 font-bold text-paper">
           <span>このスマホで通知を受け取る</span>
           <Switch on={Boolean(endpoint)} disabled={busy || !info} onClick={toggleDevice} label="このスマホで通知を受け取る" />
         </div>}
@@ -179,8 +179,8 @@ export function ReinPushSettings() {
           <IdeaBox />
         </div>}
       </div>
-      <div className="sticky bottom-0 border-t border-slate-700 bg-[#0b1727] px-4 py-3">
-        <button type="button" data-testid="push-close" onClick={() => setOpen(false)} className="min-h-11 w-full rounded-lg bg-cyan-700 text-sm font-bold text-white">閉じる</button>
+      <div className="sticky bottom-0 border-t border-slate-700 bg-panel px-4 py-3">
+        <button type="button" data-testid="push-close" onClick={() => setOpen(false)} className="min-h-11 w-full rounded-lg bg-cyan-300 text-sm font-bold text-paper">閉じる</button>
       </div>
     </>}
   </dialog>;

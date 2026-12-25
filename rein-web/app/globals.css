@@ -18,25 +18,126 @@
   scrollbar-gutter: stable;
 }
 
+/* 色は「競馬新聞」に合わせた紙の配色（2026-12-25 オーナー指示で全画面を統一）。
+   画面のクラスは暗い背景のころの名前のまま使い、ここで明るさを逆にしている：
+   数字が小さいほど濃い字、大きいほど薄い地（text-slate-100＝墨、bg-slate-900＝うすい紙）。white＝墨、black＝白。
+   本当の白や枠の色を使うときは bg-[#fff] のように直接書く。 */
+@theme {
+  --color-paper: #f5f1e6;
+  --color-panel: #fffdf6;
+  --color-panel-2: #f0e9d8;
+  --color-ink: #16150f;
+  --color-white: #16150f;
+  --color-black: #ffffff;
+  --color-slate-50: #16150f;
+  --color-slate-100: #16150f;
+  --color-slate-200: #2b281d;
+  --color-slate-300: #3f3b2e;
+  --color-slate-400: #55503f;
+  --color-slate-500: #676149;
+  --color-slate-600: #b3aa90;
+  --color-slate-700: #cfc6ae;
+  --color-slate-800: #e0d8c3;
+  --color-slate-900: #ece5d3;
+  --color-slate-950: #f5f1e6;
+  --color-cyan-50: #0b3326;
+  --color-cyan-100: #0c3a2a;
+  --color-cyan-200: #0f4a35;
+  --color-cyan-300: #0f4a35;
+  --color-cyan-400: #17704f;
+  --color-cyan-500: #2c8764;
+  --color-cyan-600: #8dbba4;
+  --color-cyan-700: #b3d2bf;
+  --color-cyan-800: #cfe3d6;
+  --color-cyan-900: #e2efe6;
+  --color-cyan-950: #f1f7f2;
+  --color-emerald-50: #123d1f;
+  --color-emerald-100: #14481f;
+  --color-emerald-200: #17592a;
+  --color-emerald-300: #1a6630;
+  --color-emerald-400: #2a7d42;
+  --color-emerald-500: #2a7d42;
+  --color-emerald-600: #8fc09c;
+  --color-emerald-700: #b5d7bd;
+  --color-emerald-800: #d3e8d7;
+  --color-emerald-900: #e5f1e6;
+  --color-emerald-950: #f2f8f1;
+  --color-sky-50: #10304c;
+  --color-sky-100: #133a5b;
+  --color-sky-200: #17466e;
+  --color-sky-300: #1d5480;
+  --color-sky-400: #2a6a9c;
+  --color-sky-500: #4f86b1;
+  --color-sky-600: #8fb2cd;
+  --color-sky-700: #b7cede;
+  --color-sky-800: #d5e2ec;
+  --color-sky-900: #e6eef4;
+  --color-sky-950: #f2f6f9;
+  --color-violet-50: #321c57;
+  --color-violet-100: #3b2266;
+  --color-violet-200: #482b78;
+  --color-violet-300: #553489;
+  --color-violet-400: #6b46a3;
+  --color-violet-500: #8a69bb;
+  --color-violet-600: #b49fd4;
+  --color-violet-700: #cfc1e4;
+  --color-violet-800: #e2d9ef;
+  --color-violet-900: #eee9f6;
+  --color-violet-950: #f7f4fb;
+  --color-amber-50: #4d2e00;
+  --color-amber-100: #5a3600;
+  --color-amber-200: #6e4200;
+  --color-amber-300: #7d4b00;
+  --color-amber-400: #a56a0a;
+  --color-amber-500: #bd8020;
+  --color-amber-600: #d8ab5e;
+  --color-amber-700: #e7cb97;
+  --color-amber-800: #f2e2c2;
+  --color-amber-900: #f8f0de;
+  --color-amber-950: #fcf8ef;
+  --color-yellow-50: #4d3a00;
+  --color-yellow-100: #5a4500;
+  --color-yellow-200: #6b5200;
+  --color-yellow-300: #7a5e00;
+  --color-yellow-400: #a08010;
+  --color-yellow-500: #bd9a20;
+  --color-yellow-600: #d8bc5e;
+  --color-yellow-700: #e7d597;
+  --color-yellow-800: #f2e8c2;
+  --color-yellow-900: #f8f3de;
+  --color-yellow-950: #fcfaef;
+  --color-rose-50: #5e0f10;
+  --color-rose-100: #741314;
+  --color-rose-200: #961918;
+  --color-rose-300: #b01c1b;
+  --color-rose-400: #c4201f;
+  --color-rose-500: #cf4746;
+  --color-rose-600: #de8c88;
+  --color-rose-700: #ebb8b3;
+  --color-rose-800: #f4d9d4;
+  --color-rose-900: #f9ebe7;
+  --color-rose-950: #fdf6f4;
+}
+
 :root {
-  --background: #07111f;
-  --foreground: #f1f5f9;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #22d3ee;
-  --primary-foreground: #07111f;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --accent: #f5f5f5;
-  --accent-foreground: #171717;
-  --destructive: #e7000b;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #a1a1a1;
+  --background: #f5f1e6;
+  --foreground: #16150f;
+  --card: #fffdf6;
+  --card-foreground: #16150f;
+  --popover: #fffdf6;
+  --popover-foreground: #16150f;
+  --primary: #0f4a35;
+  --primary-foreground: #fffdf6;
+  --secondary: #ece5d3;
+  --secondary-foreground: #16150f;
+  --muted: #ece5d3;
+  --muted-foreground: #55503f;
+  --accent: #e4dcc6;
+  --accent-foreground: #16150f;
+  --destructive: #b01c1b;
+  --border: #cfc6ae;
+  --input: #cfc6ae;
+  --ring: #0f4a35;
   --chart-1: #f54900;
   --chart-2: #009689;
   --chart-3: #104e64;
@@ -134,4 +235,9 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+/* スマホのレース画面は横幅いっぱいに使う。枠が何重にもなって左右の余白が文字の場所を削っていたため、中の箱の左右だけ詰める。 */
+@media (max-width: 639px) {
+  .race-wide :is(.p-4, .p-5) { padding-inline: .625rem; }
 }

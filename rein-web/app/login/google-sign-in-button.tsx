@@ -38,7 +38,7 @@ export function GoogleSignInButton({ admin = false }: { admin?: boolean }) {
         disabled={loading}
         className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3.5 font-bold text-slate-900 transition hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
       >
-        <span className="grid size-7 place-items-center rounded-full border border-slate-200 text-sm font-black text-blue-600">
+        <span className="grid size-7 place-items-center rounded-full border border-slate-200 text-sm font-black text-paper">
           G
         </span>
         {loading ? "Googleへ移動中…" : "Googleアカウントでログイン"}

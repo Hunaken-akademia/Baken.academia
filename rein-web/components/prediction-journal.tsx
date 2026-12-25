@@ -29,7 +29,7 @@ export function PredictionJournal({ data }: { data: JournalInput }) {
     const before = first.horses.find(x => x.number === h.number);
     return before?.odds && h.odds && before.odds !== h.odds ? [{ number: h.number, name: h.name, before: before.odds, after: h.odds }] : [];
   }) : [];
-  return <section className="mb-5 rounded-2xl border border-slate-700 bg-[#0c192a] p-4 sm:p-5">
+  return <section className="mb-5 rounded-2xl border border-slate-700 bg-panel p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-white">自動保存・答え合わせ</h2><span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-semibold text-cyan-200">全レースをサーバーで記録</span></div>
     <p className="mt-2 text-xs leading-5 text-slate-400">画面を開かなくても定期取得で予想と結果を保存します。記録した発走前予想は残し、結果と照合します。</p>
     <details className="mt-4 border-t border-slate-700 pt-3" onToggle={e => setOpen(e.currentTarget.open)}><summary className="min-h-8 cursor-pointer text-sm font-semibold text-slate-200">全レースの成績と、このレースの保存履歴</summary>
@@ -53,5 +53,5 @@ export function HorseNotebook({ horseId, name }: { horseId?: string; name: strin
   useEffect(() => { setNote(saved?.note ?? "");setWatched(saved?.watched ?? false); }, [key, saved?.note, saved?.watched]);
   if (!key) return null;
   function save() { cloud.saveNote(key!, { name, note, watched }); }
-  return <section className="mt-4 rounded-xl border border-slate-700 bg-black/10 p-4"><h3 className="font-bold text-white">注目馬・次走メモ</h3><label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={watched} onChange={e=>setWatched(e.target.checked)} />次走も注目する</label><textarea aria-label={`${name}の次走メモ`} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)} placeholder="気になった点、次走で見直したい条件など" className="mt-2 min-h-24 w-full resize-y rounded-lg border border-slate-600 bg-[#071220] p-3 text-sm text-slate-200" /><button type="button" disabled={!cloud.ready || !cloud.userId} onClick={save} className="mt-2 min-h-11 rounded-lg border border-cyan-300/40 px-4 text-sm text-cyan-200">メモを保存</button><p className="mt-2 text-xs leading-5 text-slate-400" role="status">{cloud.status || "アカウントに保存し、別の端末にも同期します。通知機能はありません。"}</p></section>;
+  return <section className="mt-4 rounded-xl border border-slate-700 bg-black/10 p-4"><h3 className="font-bold text-white">注目馬・次走メモ</h3><label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={watched} onChange={e=>setWatched(e.target.checked)} />次走も注目する</label><textarea aria-label={`${name}の次走メモ`} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)} placeholder="気になった点、次走で見直したい条件など" className="mt-2 min-h-24 w-full resize-y rounded-lg border border-slate-600 bg-panel p-3 text-sm text-slate-200" /><button type="button" disabled={!cloud.ready || !cloud.userId} onClick={save} className="mt-2 min-h-11 rounded-lg border border-cyan-300/40 px-4 text-sm text-cyan-200">メモを保存</button><p className="mt-2 text-xs leading-5 text-slate-400" role="status">{cloud.status || "アカウントに保存し、別の端末にも同期します。通知機能はありません。"}</p></section>;
 }

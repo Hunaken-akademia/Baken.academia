@@ -56,11 +56,11 @@ export default async function AccessPage() {
   const email = typeof claims.email === "string" ? claims.email : "Googleアカウント";
 
   return (
-    <main className="min-h-screen bg-[#07111f] px-4 py-10 text-slate-100">
+    <main className="min-h-screen bg-paper px-4 py-10 text-slate-100">
       <div className="mx-auto flex min-h-[80vh] max-w-lg items-center">
-        <section className="w-full rounded-3xl border border-slate-700 bg-[#0c192a] p-6 sm:p-8">
+        <section className="w-full rounded-3xl border border-slate-700 bg-panel p-6 sm:p-8">
           <div className="mb-6 flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-[#07111f]">R</div>
+            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-paper">R</div>
             <div>
               <p className="font-black tracking-[.12em]">REIN</p>
               <p className="text-xs text-slate-500">会員認証</p>
