@@ -26,8 +26,8 @@ export function ReinMenu({ area, free = false }: { area: "jra" | "nar"; free?: b
   return <>
     <button type="button" aria-label="メニュー" aria-expanded={open} data-testid="rein-menu-button" onClick={() => setOpen(true)} className="grid size-11 place-items-center rounded-xl border border-slate-600 text-slate-200 hover:bg-white/10"><Menu aria-hidden="true" className="size-5" /></button>
     {open && <div className="fixed inset-0 z-50" data-no-swipe>
-      <button type="button" aria-label="メニューを閉じる" onClick={() => setOpen(false)} className="absolute inset-0 h-full w-full cursor-default bg-black/60" />
-      <aside role="dialog" aria-modal="true" aria-label="メニュー" data-testid="rein-menu" className="absolute right-0 top-0 flex h-full w-[min(92vw,24rem)] flex-col overflow-y-auto border-l border-slate-700 bg-[#0b1727] p-4 text-white shadow-2xl">
+      <button type="button" aria-label="メニューを閉じる" onClick={() => setOpen(false)} className="absolute inset-0 h-full w-full cursor-default bg-ink/50" />
+      <aside role="dialog" aria-modal="true" aria-label="メニュー" data-testid="rein-menu" className="absolute right-0 top-0 flex h-full w-[min(92vw,24rem)] flex-col overflow-y-auto border-l border-slate-700 bg-panel p-4 text-white shadow-2xl">
         <div className="flex items-center justify-between">
           <p className="text-base font-bold">メニュー<span className="ml-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">{free ? "無料版" : "会員版"}・{area === "nar" ? "地方" : "中央"}</span></p>
           <button type="button" aria-label="閉じる" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-xl text-slate-300 hover:bg-white/10"><X aria-hidden="true" className="size-5" /></button>
@@ -36,7 +36,7 @@ export function ReinMenu({ area, free = false }: { area: "jra" | "nar"; free?: b
           <p className="text-sm font-semibold">文字の大きさ</p>
           <div role="group" aria-label="文字の大きさ" className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
             {FONT_SCALES.map(option => <button key={option.key} type="button" aria-pressed={scale === option.key} onClick={() => { setScale(option.key); applyFontScale(option.key, true); }}
-              className={`min-h-11 rounded-md text-sm font-bold ${scale === option.key ? "bg-cyan-300 text-[#07111f]" : "text-slate-300"}`}>{option.label}</button>)}
+              className={`min-h-11 rounded-md text-sm font-bold ${scale === option.key ? "bg-cyan-300 text-paper" : "text-slate-300"}`}>{option.label}</button>)}
           </div>
           <p className="mt-2 text-[11px] leading-4 text-slate-400">この端末だけに保存します。</p>
         </section>

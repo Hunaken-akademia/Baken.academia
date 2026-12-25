@@ -11,7 +11,7 @@ function PatternList({title,items,horses,onHorse}:{title:string;items:PatternVie
 export function PopularityForecast({horses,race,rolesReady,finished,predictionSafe,onHorse}:{horses:Horse[];race:Race;rolesReady:boolean;finished:boolean;predictionSafe:boolean;onHorse:(h:Horse)=>void}) {
   const state=useRaceContext(race);
   const forecast=useMemo(()=>buildPopularityForecast(horses,{rolesReady,trends:state.data?.trends,finished,predictionSafe}),[horses,rolesReady,state.data?.trends,finished,predictionSafe]);
-  return <section aria-label="人気パターン予測" className="mb-5 min-w-0 rounded-2xl border border-violet-400/30 bg-[#0c192a] p-4 sm:p-5">
+  return <section aria-label="人気パターン予測" className="mb-5 min-w-0 rounded-2xl border border-violet-400/30 bg-panel p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">今回の注目・人気パターン予測</h2><span className="rounded bg-amber-300/10 px-2 py-1 text-[10px] text-amber-200">試験表示・長期検証前</span></div>
     <p className="mt-2 text-xs leading-6 text-slate-300">A＝1〜3人気 / B＝4〜6人気 / C＝7〜9人気 / D＝10人気以下。1着→2着→3着の型を、今回の出走馬から比較します。</p>
     {forecast.review&&<p className="mt-2 rounded bg-amber-300/10 p-2 text-xs text-amber-100">発走前の保存データによる振り返りです。発走前に記録したパターンそのものではありません。</p>}

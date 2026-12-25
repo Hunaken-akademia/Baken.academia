@@ -91,7 +91,7 @@ function TrendTable({ title, groups }: { title: string; groups: TrendGroup[] }) 
 }
 export function RaceDayTrends({ race }: { race: Race }) {
   const state = useRaceContext(race), trends = state.data?.trends;
-  return <section aria-label="当日の結果傾向" className="mb-5 rounded-2xl border border-cyan-300/25 bg-[#111b30] p-4 text-white sm:p-5">
+  return <section aria-label="当日の結果傾向" className="mb-5 rounded-2xl border border-cyan-300/25 bg-panel-2 p-4 text-white sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">当日の結果傾向</h2><span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs text-cyan-200">馬場を考える参考</span></div>
     <p className="mt-2 text-sm leading-6 text-slate-300">同じ競馬場・同じ芝／ダートで、このレースより前に保存できた確定結果を集計します。</p>
     {!trends ? <Pending {...state} /> : !trends.supported ? <p className="mt-3 text-sm text-slate-400">ばんえい・障害など、平地の芝／ダート以外は集計対象外です。</p> : <>

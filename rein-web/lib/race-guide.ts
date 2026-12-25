@@ -29,11 +29,11 @@ export const GUIDE_STATS: { from: string; to: string; races: Record<League, numb
 };
 
 export const GUIDE_KINDS: Record<GuideKind | "pending", { label: string; color: string; title: string }> = {
-  teppan: { label: "鉄板", color: "#fcd34d", title: "本命を軸に、相手を探すレース" },
-  solid: { label: "固め", color: "#7dd3fc", title: "人気上位から相手を探すレース" },
-  middle: { label: "中穴", color: "#cbd5e1", title: "本命と対抗を比べるレース" },
-  rough: { label: "荒れそう", color: "#fda4af", title: "相手を広げるレース" },
-  pending: { label: "判定待ち", color: "#67e8f9", title: "オッズがそろうと型が決まります" },
+  teppan: { label: "鉄板", color: "#8a5200", title: "本命を軸に、相手を探すレース" },
+  solid: { label: "固め", color: "#1d5480", title: "人気上位から相手を探すレース" },
+  middle: { label: "中穴", color: "#3f3b2e", title: "本命と対抗を比べるレース" },
+  rough: { label: "荒れそう", color: "#b01c1b", title: "相手を広げるレース" },
+  pending: { label: "判定待ち", color: "#0f4a35", title: "オッズがそろうと型が決まります" },
 };
 
 // 見る場所。race-dashboard.tsx がタブの切り替えとスクロールに使う。

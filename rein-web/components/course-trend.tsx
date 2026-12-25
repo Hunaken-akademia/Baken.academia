@@ -1,14 +1,14 @@
 "use client";
 import { courseGuideFor } from "@/lib/course-guide";
 
-const gateColor = ["bg-white text-slate-900", "bg-slate-900 text-white border border-slate-500", "bg-red-500 text-white", "bg-blue-500 text-white", "bg-yellow-300 text-slate-900", "bg-green-500 text-white", "bg-orange-400 text-slate-900", "bg-pink-300 text-slate-900"];
+const gateColor = ["bg-white text-slate-900", "bg-[#1a1a1a] text-[#fff]", "bg-[#d3262b] text-[#fff]", "bg-[#1f55c4] text-[#fff]", "bg-[#f3d02f] text-[#16150f]", "bg-[#177a3b] text-[#fff]", "bg-[#f0861f] text-[#16150f]", "bg-[#f3a0bd] text-[#16150f]"];
 
 // このコースの傾向：枠ごとの3着内率と1番人気の成績（過去の事実。予想・買い目には使っていない）。
 export function CourseTrend({ league, title, course, gates = [] }: { league: "jra" | "nar"; title: string; course: string; gates?: Array<{ number: number; gate?: number; name: string }> }) {
   const guide = courseGuideFor(league, title, course);
   if (!guide) return null;
   const rates = guide.gates.map(g => g.top3).filter((v): v is number => v !== null), max = Math.max(...rates, 1), min = Math.min(...rates, 0);
-  const tone = guide.bias === "inner" || guide.bias === "outer" ? "border-emerald-300/40 bg-emerald-300/[.05]" : "border-slate-700 bg-[#0c192a]";
+  const tone = guide.bias === "inner" || guide.bias === "outer" ? "border-emerald-300/40 bg-emerald-300/[.05]" : "border-slate-700 bg-panel";
   const side = guide.bias === "inner" ? gates.filter(h => (h.gate ?? 0) >= 1 && (h.gate ?? 0) <= 3) : guide.bias === "outer" ? gates.filter(h => (h.gate ?? 0) >= 6) : [];
   return <section aria-label="このコースの傾向" data-testid="course-trend" data-bias={guide.bias ?? "none"} className={`mb-4 rounded-2xl border p-4 ${tone}`}>
     <p className="text-xs font-semibold text-emerald-200">このコースの傾向・{guide.name}</p>

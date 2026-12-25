@@ -27,11 +27,11 @@ export default async function LoginPage({
     : "";
 
   return (
-    <main className="min-h-screen bg-[#07111f] px-4 py-10 text-slate-100">
+    <main className="min-h-screen bg-paper px-4 py-10 text-slate-100">
       <div className="mx-auto flex min-h-[80vh] max-w-md items-center">
-        <section className="w-full rounded-3xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-6 shadow-2xl sm:p-8">
+        <section className="w-full rounded-3xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-6 shadow-2xl sm:p-8">
           <div className="mb-7 flex items-center gap-3">
-            <div className="grid size-12 place-items-center rounded-2xl bg-cyan-400 text-2xl font-black text-[#07111f]">R</div>
+            <div className="grid size-12 place-items-center rounded-2xl bg-cyan-400 text-2xl font-black text-paper">R</div>
             <div>
               <p className="text-xl font-black tracking-[.14em]">REIN</p>
               <p className="text-xs text-slate-400">馬券アカデミア</p>

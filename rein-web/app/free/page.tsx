@@ -18,12 +18,12 @@ const MEMBER = ["重賞を含む、その日の全場・全レース", "参考�
 
 export default function FreeHome() {
   return (
-    <main className="min-h-screen bg-[#07111f] px-4 py-8 text-slate-100">
+    <main className="min-h-screen bg-paper px-4 py-8 text-slate-100">
       <FreeFunnelBeacon page="free" />
       <div className="mx-auto max-w-4xl">
         <header className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-[#07111f]">R</div>
+            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-paper">R</div>
             <div>
               <p className="text-lg font-black tracking-[.12em]">REIN</p>
               <p className="text-xs text-slate-400">馬券アカデミア</p>
@@ -32,7 +32,7 @@ export default function FreeHome() {
           <div className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-cyan-300">無料版</div>
         </header>
 
-        <section className="mb-6 rounded-3xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-6 sm:p-8">
+        <section className="mb-6 rounded-3xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-6 sm:p-8">
           <p className="text-sm font-semibold text-cyan-300">ログイン不要</p>
           <h1 className="mt-2 text-3xl font-black">毎日、中央1場・地方1場を無料公開</h1>
           <p className="mt-3 text-sm leading-6 text-slate-300">
@@ -41,13 +41,13 @@ export default function FreeHome() {
         </section>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Link href="/free/jra" className="group rounded-3xl border border-slate-700 bg-[#0c192a] p-6 transition hover:-translate-y-0.5 hover:border-cyan-400/60">
+          <Link href="/free/jra" className="group rounded-3xl border border-slate-700 bg-panel p-6 transition hover:-translate-y-0.5 hover:border-cyan-400/60">
             <p className="text-xs font-semibold tracking-widest text-cyan-300">JRA</p>
             <h2 className="mt-2 text-2xl font-black">中央競馬の無料公開</h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">本日の中央競馬から1場。土日・祝日の開催日に公開します。</p>
             <p className="mt-6 font-semibold text-cyan-300">中央競馬を開く →</p>
           </Link>
-          <Link href="/free/nar" className="group rounded-3xl border border-slate-700 bg-[#0c192a] p-6 transition hover:-translate-y-0.5 hover:border-amber-400/60">
+          <Link href="/free/nar" className="group rounded-3xl border border-slate-700 bg-panel p-6 transition hover:-translate-y-0.5 hover:border-amber-400/60">
             <p className="text-xs font-semibold tracking-widest text-amber-300">NAR</p>
             <h2 className="mt-2 text-2xl font-black">地方競馬の無料公開</h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">本日の地方競馬から1場。ほぼ毎日公開します。</p>
@@ -56,7 +56,7 @@ export default function FreeHome() {
         </div>
 
         <section className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-3xl border border-slate-700 bg-[#0c192a] p-6">
+          <div className="rounded-3xl border border-slate-700 bg-panel p-6">
             <h2 className="text-lg font-black">無料版で見られるもの</h2>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-300">{FREE.map((item) => <li key={item}>✓ {item}</li>)}</ul>
           </div>
@@ -66,7 +66,7 @@ export default function FreeHome() {
           </div>
         </section>
 
-        <section id="plans" className="mt-6 scroll-mt-6 rounded-3xl border border-slate-700 bg-[#0c192a] p-6">
+        <section id="plans" className="mt-6 scroll-mt-6 rounded-3xl border border-slate-700 bg-panel p-6">
           <h2 className="text-lg font-black">会員版を使う</h2>
           <p className="mt-2 text-sm leading-6 text-slate-400">BOOKERSでプランに加入し、会員限定記事の合言葉をREINに入れると使えるようになります。</p>
           <div className="mt-4 grid gap-2 text-sm">
@@ -76,7 +76,7 @@ export default function FreeHome() {
               </a>
             ))}
           </div>
-          <Link href="/login" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-5 text-sm font-bold text-[#07111f] hover:bg-cyan-200">加入済みの方はログイン →</Link>
+          <Link href="/login" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-5 text-sm font-bold text-paper hover:bg-cyan-200">加入済みの方はログイン →</Link>
         </section>
 
         <p className="mt-6 text-xs leading-5 text-slate-500">REINの評価・買い目は参考情報です。馬券の購入はご自身の判断でお願いします。</p>

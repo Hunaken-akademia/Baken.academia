@@ -14,8 +14,8 @@ import {
 } from "@/lib/race-replay";
 
 // Same frame colours as the 隊列マップ (index = 枠番).
-const frameColors = ["#94a3b8", "#f8fafc", "#171717", "#dc433c", "#3778dc", "#f4d641", "#329249", "#ec9a30", "#d94c90"];
-const darkText = new Set([1, 5]);
+const frameColors = ["#94a3b8", "#ffffff", "#1a1a1a", "#d3262b", "#1f55c4", "#f3d02f", "#177a3b", "#f0861f", "#f3a0bd"];
+const darkText = new Set([1, 5, 7, 8]);
 const PLAY_SECONDS = 30;
 const SPEEDS = [0.5, 1, 2];
 
@@ -66,7 +66,7 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
 
   if ("unavailable" in plan) {
     return (
-      <section className="mb-5 rounded-2xl border border-slate-700 bg-[#0c192a] p-4 text-sm text-slate-300 sm:p-5" data-testid="race-replay">
+      <section className="mb-5 rounded-2xl border border-slate-700 bg-panel p-4 text-sm text-slate-300 sm:p-5" data-testid="race-replay">
         <h2 className="text-xl font-bold text-white">展開ビュー</h2>
         <p className="mt-2 leading-6">{plan.unavailable}</p>
       </section>
@@ -100,7 +100,7 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
   const describe = order.map((number) => byNumber.get(number)?.name ?? `${number}番`).slice(0, 3).join("、");
 
   return (
-    <section className="mb-5 overflow-hidden rounded-2xl border border-emerald-300/25 bg-[#0c192a] text-white" data-testid="race-replay">
+    <section className="mb-5 overflow-hidden rounded-2xl border border-emerald-300/25 bg-panel text-white" data-testid="race-replay">
       <div className="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
         <div className="min-w-0">
           <h2 className="text-xl font-bold">展開ビュー</h2>
@@ -137,8 +137,8 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
               })}
             </svg>
             <div className="pointer-events-none absolute right-3 top-2 text-right">
-              <p className="text-[10px] font-semibold text-emerald-100">残り</p>
-              <p className="text-2xl font-black tabular-nums" aria-live="off">{Math.round(frame.leaderRemaining)}m</p>
+              <p className="text-[10px] font-semibold text-[#d1fae5]">残り</p>
+              <p className="text-2xl font-black tabular-nums text-[#fff]" aria-live="off">{Math.round(frame.leaderRemaining)}m</p>
             </div>
           </div>
           <div className="mt-3 rounded-xl border border-slate-700 bg-black/15 p-3" aria-live="polite">
@@ -154,7 +154,7 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
                 if (finished) setProgress(0);
                 setPlaying((value) => !value || finished);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-300 px-4 font-bold text-[#1f1300] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-300 px-4 font-bold text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
             >
               {playing ? <Pause className="size-4" /> : finished ? <RotateCcw className="size-4" /> : <Play className="size-4" />}
               {playing ? "一時停止" : finished ? "もう一度" : progress > 0 ? "再開" : "再生"}
@@ -164,7 +164,7 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
               <select
                 value={speed}
                 onChange={(event) => setSpeed(Number(event.target.value))}
-                className="min-h-11 rounded-lg border border-slate-600 bg-[#101f32] px-2 text-white"
+                className="min-h-11 rounded-lg border border-slate-600 bg-panel-2 px-2 text-white"
               >
                 {SPEEDS.map((value) => <option key={value} value={value}>{value}倍</option>)}
               </select>

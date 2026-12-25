@@ -30,7 +30,7 @@ export function OddsTrendPanel({race,horses}:{race:TrendRace;horses:TrendRunner[
     <div className="mt-3 space-y-3">{items.map(item=>{
       const rule=TREND_RULES.find(r=>r.id===item.ruleId);if(!rule)return null;
       const model=rule.policy.includes("EV"),policy=rule.policy.replace("単勝市場比EV","市場比較指標");
-      return <article key={item.ruleId} className="rounded-xl border border-slate-700/70 bg-[#0b1727] p-3">
+      return <article key={item.ruleId} className="rounded-xl border border-slate-700/70 bg-panel p-3">
         <p className="text-sm font-bold">{TREND_BET_LABELS[rule.bet]} <span className="font-normal text-slate-300">／ {ruleDescription(rule)}</span></p>
         <p className="mt-1 text-xs text-cyan-200">{model?"単勝オッズとの比較条件・最大3点":policy}</p>
         <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1"><p className="text-xs text-slate-400">過去の回収率 <strong className="ml-1 text-lg text-white">{pct(rule.overall.roi)}</strong></p><p className="text-xs text-slate-400">対象 {rule.overall.races.toLocaleString()}レース</p></div>

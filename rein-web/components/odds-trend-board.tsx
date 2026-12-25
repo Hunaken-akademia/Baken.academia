@@ -29,11 +29,11 @@ export function OddsTrendBoard({ league,onOpen }:{ league:"jra"|"nar"; onOpen:(r
   const races=(board?.races??[]).map(race=>venueFilter?venueOnly(race):race).filter(race=>race.items.length>0);
   const ready=races.filter(race=>readyItems(race).length>0);
   const upcoming=races.filter(race=>!readyItems(race).length&&(race.phase==="scheduled"||race.phase==="provisional")&&race.items.some(item=>item.state==="waiting"));
-  return <section aria-label="本日の条件該当買い目" data-testid="odds-trend-board" className="mt-5 rounded-2xl border border-cyan-400/30 bg-[#0c192a] p-4 sm:p-5">
+  return <section aria-label="本日の条件該当買い目" data-testid="odds-trend-board" className="mt-5 rounded-2xl border border-cyan-400/30 bg-panel p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="font-bold text-cyan-100">📊 本日のオッズ条件 該当買い目</h2>
       <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/20 p-1 text-xs" data-no-swipe>
-        {([[false,"すべて"],[true,"場別のみ"]] as const).map(([value,label])=><button key={label} type="button" aria-pressed={venueFilter===value} onClick={()=>setVenueFilter(value)} className={`rounded-md px-3 py-1.5 font-bold ${venueFilter===value?"bg-cyan-300 text-[#07111f]":"text-slate-400"}`}>{label}</button>)}
+        {([[false,"すべて"],[true,"場別のみ"]] as const).map(([value,label])=><button key={label} type="button" aria-pressed={venueFilter===value} onClick={()=>setVenueFilter(value)} className={`rounded-md px-3 py-1.5 font-bold ${venueFilter===value?"bg-cyan-300 text-paper":"text-slate-400"}`}>{label}</button>)}
       </div>
     </div>
     <p className="mt-1 text-xs leading-5 text-slate-400">発走75分前から現在オッズで照合し、条件に当てはまった買い目をまとめます。過去検証に基づく参考で、利益を保証するものではありません。</p>
@@ -41,7 +41,7 @@ export function OddsTrendBoard({ league,onOpen }:{ league:"jra"|"nar"; onOpen:(r
       :!board?<p role="status" className="mt-3 text-sm text-slate-400">確認中…</p>
       :<>
         {board.error&&<p role="status" className="mt-3 text-sm text-amber-200">{board.error}</p>}
-        {ready.length?<ul className="mt-3 space-y-3">{ready.map(race=><li key={race.raceId} className="rounded-xl border border-slate-700/70 bg-[#0b1727]">
+        {ready.length?<ul className="mt-3 space-y-3">{ready.map(race=><li key={race.raceId} className="rounded-xl border border-slate-700/70 bg-panel">
           <button type="button" onClick={()=>onOpen(race.raceId)} className="flex w-full items-baseline gap-3 px-3 pt-3 text-left hover:text-cyan-200">
             <span className="w-12 shrink-0 text-sm font-semibold text-cyan-200">{race.start||"--:--"}</span>
             <span className="min-w-0 flex-1 truncate text-sm font-bold">{race.venue}{race.number}R <span className="font-normal text-slate-300">{race.title}</span></span>

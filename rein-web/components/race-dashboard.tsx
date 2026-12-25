@@ -61,6 +61,7 @@ import { ReinPushWatch } from "@/components/rein-push";
 import { PUSH_OPEN_EVENT, raceFromUrl } from "@/lib/push-client";
 import { buildRaceGuide, type GuideTarget } from "@/lib/race-guide";
 import { courseGuideFor } from "@/lib/course-guide";
+import { RaceNewspaper } from "@/components/race-newspaper";
 import { UpdateNotice } from "@/components/update-notice";
 import { RaceCalendar } from "@/components/race-calendar";
 import { ReinCloudProvider } from "@/components/rein-cloud-provider";
@@ -388,7 +389,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
   return (
     <FreeModeContext.Provider value={free}>
     <main
-      className="min-h-screen bg-[#07111f] text-slate-100"
+      className="min-h-screen bg-paper text-slate-100"
       style={{ touchAction: "auto" }}
       onTouchStart={(event) => {
         pageSwipeStart.current = null;
@@ -455,7 +456,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
                 <ArrowLeft />
               </Button>
             )}
-            <div className="grid size-10 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-[#07111f]">
+            <div className="grid size-10 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-paper">
               R
             </div>
             <div>
@@ -465,7 +466,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
           </div>
           <div className="flex items-center gap-2">
             {free
-              ? <a href={MEMBER_PLANS_URL} className="inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-3 text-sm font-bold text-[#07111f] hover:bg-cyan-200">会員版へ</a>
+              ? <a href={MEMBER_PLANS_URL} className="inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-3 text-sm font-bold text-paper hover:bg-cyan-200">会員版へ</a>
               : <a href={`/dictionary?area=${area}`} className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/30 px-3 text-sm font-bold text-cyan-200 hover:bg-cyan-300/10">辞典</a>}
             <Button
               aria-label={
@@ -592,7 +593,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
           <>
           {!free && !historicalDate && scheduleDay === "today" && !data.review?.isFinished && typeof data.race.startsAt === "number" && data.race.startsAt > Date.now()
             && <ReinPushWatch raceId={data.race.raceId} date={new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)} />}
-          <nav aria-label="前後のレースへ移動" className="mb-4 flex items-center gap-2 rounded-2xl border border-slate-700 bg-[#0c192a] p-2 sm:p-3">
+          <nav aria-label="前後のレースへ移動" className="mb-4 flex items-center gap-2 rounded-2xl border border-slate-700 bg-panel p-2 sm:p-3">
             <Button
               variant="outline"
               disabled={loading || !previousRace}
@@ -670,7 +671,7 @@ function VenueScreen({
   if (free) return <FreeVenueScreen area={area} schedule={schedule} loading={loading} onSelect={onSelect} />;
   return (
     <>
-      <section className="mb-5 rounded-2xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-5">
+      <section className="mb-5 rounded-2xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-5">
         <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl bg-black/20 p-1" data-no-swipe>
           {(["today", "tomorrow"] as const).map((value) => (
             <button
@@ -678,20 +679,20 @@ function VenueScreen({
               type="button"
               onClick={() => onDay(value)}
               aria-pressed={!historicalDate && day === value}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition ${!historicalDate && day === value ? "bg-cyan-300 text-[#07111f]" : "text-slate-400 hover:text-white"}`}
+              className={`rounded-lg px-4 py-2 text-sm font-bold transition ${!historicalDate && day === value ? "bg-cyan-300 text-paper" : "text-slate-400 hover:text-white"}`}
             >
               {value === "today" ? "今日" : "明日"}
             </button>
           ))}
           <button type="button" onClick={onCalendar} aria-pressed={showCalendar}
-            className={"rounded-lg px-3 py-2 text-sm font-bold transition " + (showCalendar ? "bg-emerald-300 text-[#07111f]" : "text-slate-400 hover:text-white")}>
+            className={"rounded-lg px-3 py-2 text-sm font-bold transition " + (showCalendar ? "bg-emerald-300 text-paper" : "text-slate-400 hover:text-white")}>
             開催一覧
           </button>
         </div>
         {!showCalendar && (
           <details className="mb-4 text-sm text-slate-300" data-no-swipe>
             <summary className="cursor-pointer">日付を直接指定</summary>
-            <input type="date" value={historicalDate} min={new Date(Date.now()+9*3600_000-365*86400_000).toISOString().slice(0,10)} max={new Date(Date.now()+9*3600_000).toISOString().slice(0,10)} onChange={(event) => onDate(event.target.value)} className="mt-3 rounded-lg border border-slate-600 bg-[#07111f] px-3 py-2 text-white" />
+            <input type="date" value={historicalDate} min={new Date(Date.now()+9*3600_000-365*86400_000).toISOString().slice(0,10)} max={new Date(Date.now()+9*3600_000).toISOString().slice(0,10)} onChange={(event) => onDate(event.target.value)} className="mt-3 rounded-lg border border-slate-600 bg-paper px-3 py-2 text-white" />
           </details>
         )}
         <p className="text-sm font-semibold text-cyan-300">{showCalendar ? "過去1年" : historicalDate ? "過去開催" : day === "today" ? "本日" : "明日"}の{area === "nar" ? "地方" : "中央"}競馬</p>
@@ -703,7 +704,7 @@ function VenueScreen({
       {showCalendar ? (
         <RaceCalendar area={area} selectedDate={historicalDate} onSelect={onSelectHistorical} />
       ) : loading && !schedule ? (
-        <div className="grid min-h-56 place-items-center rounded-2xl border border-slate-800 bg-[#0c192a]">
+        <div className="grid min-h-56 place-items-center rounded-2xl border border-slate-800 bg-panel">
           <RefreshCw className="size-8 animate-spin text-cyan-300" />
         </div>
       ) : schedule?.venues.length ? (
@@ -712,7 +713,7 @@ function VenueScreen({
             <button
               key={item.eventId}
               onClick={() => onSelect(item)}
-              className="group rounded-2xl border border-slate-700 bg-[#0c192a] p-5 text-left transition hover:-translate-y-0.5 hover:border-cyan-400/60 hover:bg-[#10233a]"
+              className="group rounded-2xl border border-slate-700 bg-panel p-5 text-left transition hover:-translate-y-0.5 hover:border-cyan-400/60 hover:bg-panel-2"
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -721,7 +722,7 @@ function VenueScreen({
                   </p>
                   <h2 className="mt-1 text-3xl font-black">{item.name}</h2>
                 </div>
-                <ChevronRight className="text-slate-600 transition group-hover:translate-x-1 group-hover:text-cyan-300" />
+                <ChevronRight className="text-slate-500 transition group-hover:translate-x-1 group-hover:text-cyan-300" />
               </div>
               <div className="mt-6 flex items-end justify-between">
                 <div>
@@ -743,7 +744,7 @@ function VenueScreen({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-700 bg-[#0c192a] p-8 text-center text-slate-400">
+        <div className="rounded-2xl border border-slate-700 bg-panel p-8 text-center text-slate-400">
           {day === "today" ? "本日" : "明日"}の{area.toUpperCase()}開催はありません
         </div>
       )}
@@ -777,7 +778,7 @@ function FreeVenueScreen({
   const venue = schedule?.venues[0];
   return (
     <>
-      <section className="mb-5 rounded-2xl border border-cyan-300/30 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-5" data-testid="free-intro">
+      <section className="mb-5 rounded-2xl border border-cyan-300/30 bg-gradient-to-br from-panel-2 to-panel p-5" data-testid="free-intro">
         <p className="text-sm font-semibold text-cyan-300">REIN 無料版・ログイン不要</p>
         <h1 className="mt-1 text-2xl font-black">本日の無料公開（{label}競馬）</h1>
         <p className="mt-2 text-sm leading-6 text-slate-300">
@@ -786,13 +787,13 @@ function FreeVenueScreen({
         <p className="mt-1 text-xs text-slate-400">{schedule?.dateLabel || "本日の開催情報を取得中"}</p>
       </section>
       {loading && !schedule ? (
-        <div className="grid min-h-56 place-items-center rounded-2xl border border-slate-800 bg-[#0c192a]">
+        <div className="grid min-h-56 place-items-center rounded-2xl border border-slate-800 bg-panel">
           <RefreshCw className="size-8 animate-spin text-cyan-300" />
         </div>
       ) : venue ? (
         <button
           onClick={() => onSelect(venue)}
-          className="group w-full rounded-2xl border border-cyan-400/60 bg-[#0c192a] p-5 text-left transition hover:-translate-y-0.5 hover:bg-[#10233a]"
+          className="group w-full rounded-2xl border border-cyan-400/60 bg-panel p-5 text-left transition hover:-translate-y-0.5 hover:bg-panel-2"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -813,12 +814,12 @@ function FreeVenueScreen({
           </div>
         </button>
       ) : schedule ? (
-        <div className="rounded-2xl border border-slate-700 bg-[#0c192a] p-8 text-center text-slate-300">
+        <div className="rounded-2xl border border-slate-700 bg-panel p-8 text-center text-slate-300">
           <p>本日の{label}競馬の開催はありません。</p>
           <a href={other.href} className="mt-3 inline-flex min-h-11 items-center text-cyan-200 underline">{other.label}競馬の無料公開を見る →</a>
         </div>
       ) : null}
-      <a href={other.href} className="mt-4 block rounded-2xl border border-slate-700 bg-[#0c192a] p-4 text-sm font-bold text-slate-200 hover:border-cyan-400/60">
+      <a href={other.href} className="mt-4 block rounded-2xl border border-slate-700 bg-panel p-4 text-sm font-bold text-slate-200 hover:border-cyan-400/60">
         {other.label}競馬の本日の無料公開も見る →
       </a>
       <FreeLocked className="mt-5" title="ほかの場・明日の予想・過去の開催" text="会員版では、重賞を含むその日の全場・全レースに加えて、明日の予想、過去1年の開催、レース検索、オッズの動き一覧、成績、お気に入りが使えます。" />
@@ -839,7 +840,7 @@ function RaceScreen({
 }) {
   return (
     <>
-      <section className="mb-5 flex items-end justify-between rounded-2xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-5">
+      <section className="mb-5 flex items-end justify-between rounded-2xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-5">
         <div>
           <p className="text-sm font-semibold text-cyan-300">開催場</p>
           <h1 className="mt-1 text-3xl font-black">{venue.name}</h1>
@@ -861,11 +862,11 @@ function RaceScreen({
             key={race.raceId}
             onClick={() => onAnalyze(race)}
             disabled={loading}
-            className={`rounded-2xl border p-4 text-left transition hover:border-cyan-400/60 ${race.status === "次レース" ? "border-cyan-400/60 bg-cyan-400/10" : "border-slate-700 bg-[#0c192a]"}`}
+            className={`rounded-2xl border p-4 text-left transition hover:border-cyan-400/60 ${race.status === "次レース" ? "border-cyan-400/60 bg-cyan-400/10" : "border-slate-700 bg-panel"}`}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <span className="grid size-11 place-items-center rounded-xl bg-white text-lg font-black text-[#07111f]">
+                <span className="grid size-11 place-items-center rounded-xl bg-white text-lg font-black text-paper">
                   {race.number}R
                 </span>
                 <div>
@@ -875,7 +876,7 @@ function RaceScreen({
                   </p>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-600" />
+              <ChevronRight className="size-4 text-slate-500" />
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="flex items-center gap-1 text-sm text-slate-300">
@@ -885,7 +886,7 @@ function RaceScreen({
               <Badge
                 className={
                   race.status === "次レース"
-                    ? "bg-cyan-300 text-[#07111f]"
+                    ? "bg-cyan-300 text-paper"
                     : race.status === "確定"
                       ? "bg-emerald-400/10 text-emerald-300"
                       : "bg-amber-400/10 text-amber-300"
@@ -1052,7 +1053,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
   onHorse: (horse: Horse) => void;
 }) {
   const free = useFreeMode();
-  const [analysisTab, setAnalysisTab] = useState("prediction");
+  const [analysisTab, setAnalysisTab] = useState("newspaper");
   const [showAllHorses, setShowAllHorses] = useState(false);
   const favorites = useFavorites(data.race.league ?? "jra");
   const [historicalScenario, setHistoricalScenario] = useState<{id:PaceScenarioId;label:string;version:number}|null>(null);
@@ -1102,8 +1103,40 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
   const firstLeader = firstOrder[0];
   const marketAgrees = firstLeader && marketFavorites.some((horse) => horse.number === firstLeader.number);
   return (
-    <div className={`race-wide -mx-1 border-y-2 px-1 py-3 transition-colors sm:mx-0 sm:rounded-3xl sm:border-2 sm:p-4 ${completePrediction ? "border-emerald-400/70 bg-emerald-400/[.025]" : "border-amber-400/70 bg-amber-400/[.025]"}`}>
-      <section aria-label="レース情報" className="mb-4 rounded-2xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-4 text-white sm:p-5">
+    <div className={`race-wide -mx-1 border-y-2 px-1 pb-3 transition-colors sm:mx-0 sm:rounded-3xl sm:border-2 sm:p-4 ${completePrediction ? "border-emerald-400/70 bg-emerald-400/[.025]" : "border-amber-400/70 bg-amber-400/[.025]"}`}>
+      <div ref={analysisNav} />
+      <Tabs value={analysisTab} onValueChange={changeAnalysisTab} onSwipeBack={onBack}>
+        <TabsList aria-label="レースの情報" className="sticky top-0 z-20 mb-0 grid h-auto min-h-12 w-full grid-cols-7 rounded-none border-b border-slate-700 bg-panel p-0 shadow-sm">
+          {[["newspaper", "新聞"], ["prediction", "まとめ"], ["comparison", "比較"], ["formation", "展開"], ["detail", "各馬"], ["jockeys", "騎手"], ["review", "結果"]].map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className="min-h-12 rounded-none border-0 border-b-[3px] border-transparent px-0 text-[13px] font-bold data-[state=active]:border-cyan-300 sm:text-sm">{label}</TabsTrigger>
+          ))}
+        </TabsList>
+      {held.length > 0 && (
+        <section className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/[.07] p-3 text-sm text-amber-100">
+          <div className="flex flex-wrap items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1 space-y-1 break-words">
+              {held.map((item) => (
+                <p key={item}>{item}</p>
+              ))}
+              <p className="text-xs text-amber-200/70">
+                出走表・馬情報・履歴は表示しています。保留中の評価は、推定値で補わずに取得後に表示します。
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={loading}
+              onClick={onRetry}
+              className="border-amber-300/40 bg-transparent text-amber-100 hover:bg-amber-400/20"
+            >
+              <RefreshCw className={loading ? "animate-spin" : ""} />
+              再取得
+            </Button>
+          </div>
+        </section>
+      )}
+      {analysisTab !== "newspaper" && <section aria-label="レース情報" className="mb-4 rounded-2xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-4 text-white sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs text-cyan-300 sm:text-sm">
@@ -1141,33 +1174,15 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             {data.prediction ? <span>{data.prediction.label}</span> : <span>{data.model.snapshotPolicy}</span>}
           </div></details>
         )}
-      </section>
-      {held.length > 0 && (
-        <section className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/[.07] p-3 text-sm text-amber-100">
-          <div className="flex flex-wrap items-start gap-2">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
-            <div className="min-w-0 flex-1 space-y-1 break-words">
-              {held.map((item) => (
-                <p key={item}>{item}</p>
-              ))}
-              <p className="text-xs text-amber-200/70">
-                出走表・馬情報・履歴は表示しています。保留中の評価は、推定値で補わずに取得後に表示します。
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={onRetry}
-              className="border-amber-300/40 bg-transparent text-amber-100 hover:bg-amber-400/20"
-            >
-              <RefreshCw className={loading ? "animate-spin" : ""} />
-              再取得
-            </Button>
-          </div>
-        </section>
-      )}
-      <section aria-label="レースの判断ガイド" className="mb-4 rounded-2xl border border-cyan-300/30 bg-[#0c192a] p-4 text-white">
+      </section>}
+        <TabsContent value="newspaper" className="-mx-1 -mt-2 sm:mx-0">
+          <RaceNewspaper key={data.race.raceId} start={data.race.start} startsAt={data.race.startsAt} updated={data.race.updated} scratched={data.scratched}
+            onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }}
+            notice={completePrediction ? null : <div className="px-2.5 pb-2"><PredictionStatus data={data} complete={false} /></div>}
+            input={{ race: data.race, picks: data.picks, horses: data.horses, tickets: data.tickets, ticketsHeld: data.evaluation?.tickets === "held", rolesReady, pace: data.pace, confidence: data.confidence?.label, kindLabel: raceGuide && raceGuide.kind !== "pending" ? raceGuide.label : null, free }} />
+        </TabsContent>
+        <TabsContent value="prediction">
+      <section aria-label="レースの判断ガイド" className="mb-4 rounded-2xl border border-cyan-300/30 bg-panel p-4 text-white">
         <h2 className="text-lg font-bold">このレース、まずここを見る</h2>
         <p className="mt-2 text-sm text-cyan-100">{data.race.league === "nar" ? "近走の先行構成" : "展開の見立て"}：{data.pace.label}</p>
         <p className="mt-1 text-xs leading-5 text-slate-400">{data.pace.detail}</p>
@@ -1216,14 +1231,6 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
         <OddsTrendPanel race={data.race} horses={data.horses} />
         </>}
       </details>
-      <div ref={analysisNav} />
-      <Tabs value={analysisTab} onValueChange={changeAnalysisTab} onSwipeBack={onBack}>
-        <TabsList aria-label="レースの情報" className="sticky top-0 z-20 mb-4 grid h-auto min-h-24 w-full grid-cols-3 border border-slate-700 bg-[#0c192a] shadow-lg sm:min-h-12 sm:grid-cols-6">
-          {[["prediction", "まとめ"], ["comparison", "比較"], ["formation", "展開"], ["detail", "馬の詳細"], ["jockeys", "騎手"], ["review", "結果"]].map(([value, label]) => (
-            <TabsTrigger key={value} value={value} className="min-h-11 px-1 text-[11px] sm:text-sm">{label}</TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="prediction">
           {/* 結論（本命・対抗・穴と買い目）を先に、根拠の表はその下に置く。 */}
           <div data-guide-anchor="picks" className="scroll-mt-28" />
           <PickCards data={data} onHorse={onHorse}>
@@ -1237,7 +1244,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           </PickCards>
         <div className="mb-5 mt-4 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-3">
           <RaceConfidenceCard confidence={data.confidence} nar={data.race.league === "nar"} reference={data.narReference} />
-          <Card className="border-slate-700 bg-[#0c192a] text-white">
+          <Card className="border-slate-700 bg-panel text-white">
             <CardContent className="flex gap-3 p-4">
               <Gauge className="text-amber-300" />
               <div>
@@ -1249,7 +1256,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
               </div>
             </CardContent>
           </Card>
-          <Card className="border-slate-700 bg-[#0c192a] text-white">
+          <Card className="border-slate-700 bg-panel text-white">
             <CardContent className="flex gap-3 p-4">
               <AlertTriangle className="text-rose-300" />
               <div>
@@ -1275,7 +1282,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           <Fold id="popularity-forecast" title="今回の注目・人気パターン予測" hint="当日の傾向と過去の人気パターンの参考" className="mb-5 [&>div>section]:mb-0 [&>div>section]:border-0">
             <PopularityForecast key={data.race.raceId} horses={data.horses} race={data.race} rolesReady={rolesReady} finished={data.review?.isFinished ?? false} predictionSafe={patternPredictionSafe(data.prediction, data.race.startsAt, data.review?.isFinished ?? false)} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
           </Fold>
-          <details className="my-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4">
+          <details className="my-4 rounded-xl border border-slate-700 bg-panel p-4">
             <summary className="cursor-pointer text-sm font-semibold">レース全体の分析・データ状況を見る</summary>
             <RaceIntelligence data={data} insights={insights} />
           </details>
@@ -1290,7 +1297,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           <p className="mb-3 text-xs leading-5 text-slate-500">
             {rankingReady ? "順位と評価点はレース内の比較用です。評価点は勝率ではありません。" : "総合順位は保留中のため、馬番順で表示しています。"}
           </p>
-          <div className="overflow-hidden rounded-2xl border border-slate-700 bg-[#0c192a]">
+          <div className="overflow-hidden rounded-2xl border border-slate-700 bg-panel">
             {shownHorses.map((horse, index) => {
               const expanded = activeHorse?.number === horse.number;
               return (
@@ -1338,11 +1345,11 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
                       {horse.popularity > 0 ? `${horse.popularity}人気` : "人気未発表"}
                     </span>
                     <ChevronRight
-                      className={`size-4 text-slate-600 transition ${expanded ? "rotate-90 text-cyan-300" : ""}`}
+                      className={`size-4 text-slate-500 transition ${expanded ? "rotate-90 text-cyan-300" : ""}`}
                     />
                   </button>
                   {expanded && (
-                    <div className="border-b border-slate-700 bg-[#091522] p-3 sm:p-5">
+                    <div className="border-b border-slate-700 bg-panel p-3 sm:p-5">
                       <HorseDetails horse={horse} data={data} />
                     </div>
                   )}
@@ -1356,9 +1363,9 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             }} />
           </div>
           {rolesReady && data.model?.roleAdjustment && <p className="mt-3 rounded-lg border border-cyan-400/20 bg-cyan-400/5 p-3 text-xs leading-5 text-cyan-100">条件付き3着補助を試験採用中：阪神・良馬場では、2着への適性も参考に3着評価を補助しています。過去検証では改善傾向がありましたが、今後も成績を確認します。</p>}
-          {rolesReady && <details className="mt-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4"><summary className="cursor-pointer text-sm font-semibold">人気とREINの評価差を見る</summary><MarketReinComparison data={data} horses={listHorses} /></details>}
-          {rankingReady && <details className="mt-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4"><summary className="cursor-pointer text-sm font-semibold">総合評価の詳しい見方</summary><OverallAssessment data={data} insights={insights} onHorse={onHorse} /></details>}
-          {!free && <details ref={ticketDetails} className="mt-5 scroll-mt-28 rounded-xl border border-slate-700 bg-[#0c192a] p-4" data-testid="ticket-details">
+          {rolesReady && <details className="mt-4 rounded-xl border border-slate-700 bg-panel p-4"><summary className="cursor-pointer text-sm font-semibold">人気とREINの評価差を見る</summary><MarketReinComparison data={data} horses={listHorses} /></details>}
+          {rankingReady && <details className="mt-4 rounded-xl border border-slate-700 bg-panel p-4"><summary className="cursor-pointer text-sm font-semibold">総合評価の詳しい見方</summary><OverallAssessment data={data} insights={insights} onHorse={onHorse} /></details>}
+          {!free && <details ref={ticketDetails} className="mt-5 scroll-mt-28 rounded-xl border border-slate-700 bg-panel p-4" data-testid="ticket-details">
             <summary className="cursor-pointer font-bold">参考買い目（7券種・本線/対抗/穴）を開く</summary>
             <div className="mt-4">
           {data.evaluation?.tickets === "held" && (
@@ -1368,7 +1375,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
             {data.tickets.map((ticket) => (
               <Card
                 key={ticket.type}
-                className="border-slate-700 bg-[#0c192a] text-white"
+                className="border-slate-700 bg-panel text-white"
               >
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">{ticket.type}</CardTitle>
@@ -1405,7 +1412,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
         </TabsContent>
         <TabsContent value="comparison" forceMount className="data-[state=inactive]:hidden">
           <HorseComparison horses={data.horses} rolesReady={rolesReady} overallReady={rankingReady} dateFrom={data.model?.dateFrom} dateTo={data.model?.dateTo} league={data.race.league} onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }} />
-          <details className="mt-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4"><summary className="cursor-pointer text-sm font-semibold">全頭の全項目を一覧で見る</summary><DetailedComparison data={data} horses={listHorses} /></details>
+          <details className="mt-4 rounded-xl border border-slate-700 bg-panel p-4"><summary className="cursor-pointer text-sm font-semibold">全頭の全項目を一覧で見る</summary><DetailedComparison data={data} horses={listHorses} /></details>
         </TabsContent>
         <TabsContent value="formation">
           <PaceScenarioExplorer picks={data.picks} initialScenario={historicalScenario?.id} historicalContext={historicalScenario?.label} key={`${data.race.raceId}:${historicalScenario?.version??0}`} roleReady={rolesReady} horses={data.horses} title={data.race.title} course={data.race.course} condition={data.race.condition} raceId={data.race.raceId} pace={data.pace.label} league={data.race.league} />
@@ -1415,25 +1422,25 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
         <TabsContent value="detail">
           <label className="mb-4 flex flex-wrap items-center gap-3 text-sm" data-no-swipe>
             馬を選ぶ
-            <select aria-label="詳細を見る馬" value={activeHorse?.number ?? ""} onChange={(event) => { const horse = data.horses.find((item) => item.number === Number(event.target.value)); if (horse) onHorse(horse); }} className="min-h-11 max-w-full rounded-lg border border-slate-600 bg-[#101f32] px-3">
+            <select aria-label="詳細を見る馬" value={activeHorse?.number ?? ""} onChange={(event) => { const horse = data.horses.find((item) => item.number === Number(event.target.value)); if (horse) onHorse(horse); }} className="min-h-11 max-w-full rounded-lg border border-slate-600 bg-panel-2 px-3">
               <option value="">選択してください</option>
               {[...data.horses].sort((a, b) => a.number - b.number).map((horse) => <option key={horse.number} value={horse.number}>{horse.number} {horse.name}</option>)}
             </select>
           </label>
           {activeHorse ? (
-            <Card className="border-slate-700 bg-[#0c192a] text-white">
+            <Card className="border-slate-700 bg-panel text-white">
               <CardContent className="p-5">
                 <HorseDetails horse={activeHorse} data={data} />
               </CardContent>
             </Card>
           ) : (
-            <div className="rounded-2xl border border-slate-700 bg-[#0c192a] p-4">
+            <div className="rounded-2xl border border-slate-700 bg-panel p-4">
               <p className="mb-3 text-sm text-slate-400">馬を選ぶと、当日情報・条件別成績・評価の根拠を確認できます。</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[...data.horses].sort((a, b) => a.number - b.number).map(horse => <button key={horse.number} type="button" onClick={() => onHorse(horse)} className="min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-left text-xs text-slate-200"><span className="mr-2 font-bold text-cyan-200">{horse.number}</span>{horse.name}</button>)}</div>
             </div>
           )}
-          {data.race.league !== "nar" && <details className="my-4 rounded-xl border border-slate-700 bg-[#0c192a] p-4"><summary className="cursor-pointer text-sm font-semibold">条件別の参考ランキングを見る</summary><ConditionReferenceRankings data={data} /></details>}
-      <section className="mb-5 rounded-2xl border border-cyan-400/20 bg-[#0c192a] p-4 sm:p-5">
+          {data.race.league !== "nar" && <details className="my-4 rounded-xl border border-slate-700 bg-panel p-4"><summary className="cursor-pointer text-sm font-semibold">条件別の参考ランキングを見る</summary><ConditionReferenceRankings data={data} /></details>}
+      <section className="mb-5 rounded-2xl border border-cyan-400/20 bg-panel p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-widest text-cyan-300">コースガイド</p>
@@ -1714,7 +1721,7 @@ function RaceShapeReference({ data }: { data: Analysis }) {
 
   return (
     <section className="mb-5">
-      <div className="rounded-2xl border border-amber-400/20 bg-[#0c192a] p-4 sm:p-5">
+      <div className="rounded-2xl border border-amber-400/20 bg-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-white">人気帯とREINの評価差</h2>
           <Badge className="bg-amber-300/10 text-amber-200">1着評価・参考</Badge>
@@ -1781,7 +1788,7 @@ function ConditionReferenceRankings({ data }: { data: Analysis }) {
     .slice(0, 5)
     .map((horse) => ({ horse, value: horse.paceAdjustment ?? 0 }));
   return (
-    <section className="mb-5 rounded-2xl border border-violet-400/20 bg-[#0c192a] p-4 text-white sm:p-5">
+    <section className="mb-5 rounded-2xl border border-violet-400/20 bg-panel p-4 text-white sm:p-5">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs font-semibold tracking-widest text-violet-300">予想順位とは別表示</p>
@@ -1876,7 +1883,7 @@ function ReferenceRankingCard({
 
 function InfoPanel({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-700 bg-[#0c192a] p-4">
+    <div className="rounded-2xl border border-slate-700 bg-panel p-4">
       <div className="mb-3 flex items-center gap-2">
         {icon}
         <h3 className="font-semibold text-slate-200">{title}</h3>
@@ -1921,7 +1928,7 @@ function OverallAssessment({ data, insights, onHorse }: { data: Analysis; insigh
     </div>
   );
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-[#11304a] via-[#0d2237] to-[#081522]">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-panel-2 via-panel to-panel">
       <div className="border-b border-cyan-400/15 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -1934,17 +1941,17 @@ function OverallAssessment({ data, insights, onHorse }: { data: Analysis; insigh
         </p>
       </div>
       <div className="grid gap-px bg-cyan-400/10 md:grid-cols-3">
-        <div className="bg-[#0b1b2c] p-5">
+        <div className="bg-panel p-5">
           <p className="text-sm font-bold text-cyan-300">軸候補</p>
           <p className="mt-1 text-xs text-slate-500">総合順位1・2位</p>
           {list(insights.core, "border-cyan-400/30 bg-cyan-400/10 text-cyan-100")}
         </div>
-        <div className="bg-[#0b1b2c] p-5">
+        <div className="bg-panel p-5">
           <p className="text-sm font-bold text-amber-300">相手候補</p>
           <p className="mt-1 text-xs text-slate-500">総合順位3〜5位</p>
           {list(insights.rivals, "border-amber-400/25 bg-amber-400/[.07] text-amber-100")}
         </div>
-        <div className="bg-[#0b1b2c] p-5">
+        <div className="bg-panel p-5">
           <p className="text-sm font-bold text-rose-300">注目候補</p>
           <p className="mt-1 text-xs text-slate-500">着順適性・コース評価から拾う馬</p>
           {list(insights.sleepers, "border-rose-400/25 bg-rose-400/[.07] text-rose-100")}
@@ -1966,7 +1973,7 @@ function OverallAssessment({ data, insights, onHorse }: { data: Analysis; insigh
 function MarketReinComparison({ data, horses }: { data: Analysis; horses: Horse[] }) {
   const ranked = horses;
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-violet-400/25 bg-[#0c192a]">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-violet-400/25 bg-panel">
       <div className="border-b border-slate-700 p-4 sm:p-5">
         <p className="text-xs font-semibold tracking-widest text-violet-300">市場 × REIN</p>
         <h2 className="mt-1 text-xl font-bold">人気と着順適性の比較</h2>
@@ -2005,7 +2012,7 @@ function DetailedComparison({ data, horses }: { data: Analysis; horses: Horse[] 
   const rankingReady = overallReady(data);
   const rolesReady = roleReady(data);
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-slate-700 bg-[#0c192a]">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-slate-700 bg-panel">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-700 p-4 sm:p-5">
         <div>
           <p className="text-xs font-semibold tracking-widest text-cyan-300">全頭比較</p>
@@ -2197,20 +2204,20 @@ function horseMemo(horse: Horse, data: Analysis) {
 
 function CompactStat({ label, value, sub, color = "text-slate-100" }: { label: string; value: string; sub?: string; color?: string }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-[#081522] px-2 py-2 text-center">
+    <div className="rounded-lg border border-slate-800 bg-panel px-2 py-2 text-center">
       <p className="truncate text-[10px] text-slate-500">{label}</p>
       <p className={`mt-0.5 text-sm font-black ${color}`}>{value}</p>
-      {sub ? <p className="text-[10px] text-slate-600">{sub}</p> : null}
+      {sub ? <p className="text-[10px] text-slate-500">{sub}</p> : null}
     </div>
   );
 }
 
 function TableHead({ children, sticky = false }: { children: React.ReactNode; sticky?: boolean }) {
-  return <th className={`whitespace-nowrap px-3 py-3 text-left font-semibold ${sticky ? "sticky left-0 z-20 bg-[#091522]" : ""}`}>{children}</th>;
+  return <th className={`whitespace-nowrap px-3 py-3 text-left font-semibold ${sticky ? "sticky left-0 z-20 bg-panel" : ""}`}>{children}</th>;
 }
 
 function TableCell({ children, sticky = false }: { children: React.ReactNode; sticky?: boolean }) {
-  return <td className={`whitespace-nowrap px-3 py-3 text-slate-300 ${sticky ? "sticky left-0 z-10 bg-[#0c192a]" : ""}`}>{children}</td>;
+  return <td className={`whitespace-nowrap px-3 py-3 text-slate-300 ${sticky ? "sticky left-0 z-10 bg-panel" : ""}`}>{children}</td>;
 }
 
 function RoleCell({ value, rank }: { value: number; rank: number }) {
@@ -2337,7 +2344,7 @@ function ParameterRadar({ horse, horses }: { horse: Horse; horses: Horse[] }) {
               key={value}
               points={polygon(value)}
               fill="none"
-              stroke={value === 100 ? "#475569" : "#1e3a4a"}
+              stroke={value === 100 ? "#8a8168" : "#cfc6ae"}
               strokeWidth={value === 100 ? 1.5 : 1}
             />
           ))}
@@ -2348,14 +2355,14 @@ function ParameterRadar({ horse, horses }: { horse: Horse; horses: Horse[] }) {
               y1={center}
               x2={point(index, 100)[0]}
               y2={point(index, 100)[1]}
-              stroke="#334155"
+              stroke="#cfc6ae"
               strokeWidth="1"
             />
           ))}
           <polygon
             points={dataPoints}
-            fill="rgba(34,211,238,.22)"
-            stroke="#22d3ee"
+            fill="rgba(15,90,63,.2)"
+            stroke="#0f5a3f"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -2367,8 +2374,8 @@ function ParameterRadar({ horse, horses }: { horse: Horse; horses: Horse[] }) {
                 cx={x}
                 cy={y}
                 r="3.5"
-                fill="#67e8f9"
-                stroke="#07111f"
+                fill="#0f5a3f"
+                stroke="#fffdf6"
                 strokeWidth="1.5"
               />
             );
@@ -2382,7 +2389,7 @@ function ParameterRadar({ horse, horses }: { horse: Horse; horses: Horse[] }) {
                 x < center - 5 ? "end" : x > center + 5 ? "start" : "middle"
               }
               dominantBaseline="middle"
-              fill="#cbd5e1"
+              fill="#3f3b2e"
               fontSize="10"
               fontWeight="600"
             >
@@ -2419,7 +2426,7 @@ function ParameterRadar({ horse, horses }: { horse: Horse; horses: Horse[] }) {
                     {rank}位 / {horses.length}頭
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-600">
+                <p className="mt-1 text-[11px] text-slate-500">
                   母数 {item.samples}走
                 </p>
               </div>
@@ -2730,7 +2737,7 @@ function RoleRankings({
           </button>
         ))}
       </div>
-      <Card className="gap-0 overflow-hidden border-slate-700 py-0 bg-[#0c192a] text-white">
+      <Card className="gap-0 overflow-hidden border-slate-700 py-0 bg-panel text-white">
         <CardContent className="p-0">
           {visible.map((horse, index) => (
             <button

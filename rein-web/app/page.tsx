@@ -24,11 +24,11 @@ export default async function ReinHome() {
   const plan = REIN_PLANS[membership!.plan];
 
   return (
-    <main className="min-h-screen bg-[#07111f] px-4 py-8 text-slate-100">
+    <main className="min-h-screen bg-paper px-4 py-8 text-slate-100">
       <div className="mx-auto max-w-4xl">
         <header className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-[#07111f]">R</div>
+            <div className="grid size-11 place-items-center rounded-xl bg-cyan-400 text-xl font-black text-paper">R</div>
             <div>
               <p className="text-lg font-black tracking-[.12em]">REIN</p>
               <p className="text-xs text-slate-400">馬券アカデミア</p>
@@ -39,21 +39,21 @@ export default async function ReinHome() {
           </div>
         </header>
 
-        <section className="mb-6 rounded-3xl border border-slate-700 bg-gradient-to-br from-[#10233a] to-[#0b1727] p-6 sm:p-8">
+        <section className="mb-6 rounded-3xl border border-slate-700 bg-gradient-to-br from-panel-2 to-panel p-6 sm:p-8">
           <p className="text-sm font-semibold text-cyan-300">REIN ALL PLAN</p>
           <h1 className="mt-2 text-3xl font-black">競馬種別を選択</h1>
           <p className="mt-3 text-sm text-slate-400">オールプランでは中央競馬・地方競馬の両方を利用できます。</p>
         </section>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Link href="/jra" className="group rounded-3xl border border-slate-700 bg-[#0c192a] p-6 transition hover:-translate-y-0.5 hover:border-cyan-400/60">
+          <Link href="/jra" className="group rounded-3xl border border-slate-700 bg-panel p-6 transition hover:-translate-y-0.5 hover:border-cyan-400/60">
             <p className="text-xs font-semibold tracking-widest text-cyan-300">JRA</p>
             <h2 className="mt-2 text-2xl font-black">中央競馬</h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">REINの全頭評価・着順適性・買い目を中央競馬で利用します。</p>
             <p className="mt-6 font-semibold text-cyan-300">中央競馬を開く →</p>
           </Link>
 
-          <Link href="/nar" className="group rounded-3xl border border-slate-700 bg-[#0c192a] p-6 transition hover:-translate-y-0.5 hover:border-amber-400/60">
+          <Link href="/nar" className="group rounded-3xl border border-slate-700 bg-panel p-6 transition hover:-translate-y-0.5 hover:border-amber-400/60">
             <p className="text-xs font-semibold tracking-widest text-amber-300">NAR</p>
             <h2 className="mt-2 text-2xl font-black">地方競馬</h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">地方専用の暫定評価・着順適性・隊列・保存履歴を確認できます。中央・地方とも公開中です。</p>
