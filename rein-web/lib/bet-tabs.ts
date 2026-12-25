@@ -12,7 +12,7 @@ export type Mark = "◎" | "○" | "△" | "✕";
 export type StatKind = "solidT" | "solidO" | "middle" | "rough";
 
 export const BET_TABS: Record<TabKey, { label: string; type: string; group: "本線" | "対抗" | "穴"; detail: string; solidOnly?: boolean }> = {
-  single: { label: "本命勝負", type: "複勝", group: "本線", detail: "本線の1頭の複勝を1点" },
+  single: { label: "軸の複勝", type: "複勝", group: "本線", detail: "買い目の軸（単勝の本線の1頭）の複勝を1点" },
   hit: { label: "的中重視", type: "ワイド", group: "本線", detail: "ワイドの本線（最大4点）" },
   honsen: { label: "本線", type: "馬連", group: "本線", detail: "馬連の本線（最大5点）" },
   confident: { label: "自信レース", type: "三連複", group: "本線", detail: "固めのレースだけ、3連複の本線（最大10点）", solidOnly: true },

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock3,
   Database,
-  Gauge,
   Layers3,
   RefreshCw,
   Sparkles,
@@ -60,6 +59,8 @@ import { RaceGuideButton } from "@/components/race-guide-button";
 import { ReinPushWatch } from "@/components/rein-push";
 import { PUSH_OPEN_EVENT, raceFromUrl } from "@/lib/push-client";
 import { buildRaceGuide, type GuideTarget } from "@/lib/race-guide";
+import { markFor, roleFor, ticketAxis } from "@/lib/race-result-summary";
+import { RaceResultStrip } from "@/components/race-result-strip";
 import { courseGuideFor } from "@/lib/course-guide";
 import { RaceNewspaper } from "@/components/race-newspaper";
 import { UpdateNotice } from "@/components/update-notice";
@@ -466,7 +467,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
           </div>
           <div className="flex items-center gap-2">
             {free
-              ? <a href={MEMBER_PLANS_URL} className="inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-3 text-sm font-bold text-paper hover:bg-cyan-200">会員版へ</a>
+              ? <a href={MEMBER_PLANS_URL} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl bg-cyan-300 px-3 text-sm font-bold text-paper hover:bg-cyan-200">会員版へ</a>
               : <a href={`/dictionary?area=${area}`} className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/30 px-3 text-sm font-bold text-cyan-200 hover:bg-cyan-300/10">辞典</a>}
             <Button
               aria-label={
@@ -483,7 +484,7 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
             >
               <RefreshCw className={loading ? "animate-spin" : ""} />
             </Button>
-            {free && <Badge className="border-cyan-400/25 bg-cyan-400/10 text-cyan-300">無料版</Badge>}
+            {free && <Badge className="hidden border-cyan-400/25 bg-cyan-400/10 text-cyan-300 sm:inline-flex">無料版</Badge>}
             <ReinMenu area={area} free={free} />
           </div>
         </header>
@@ -950,10 +951,6 @@ function courseGuide(race: Analysis["race"]) {
   };
 }
 
-function visibleMark(mark: string | undefined) {
-  return mark === "消" ? "・" : mark || "・";
-}
-
 function visibleVerdict(verdict: string | undefined) {
   return verdict || "候補";
 }
@@ -1175,6 +1172,8 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           </div></details>
         )}
       </section>}
+      <RaceResultStrip finished={data.review?.isFinished ?? false} finishers={finishers} horses={data.horses} picks={data.picks} tickets={data.tickets} payouts={data.review?.payouts}
+        prestart={data.prediction?.source === "prestart"} free={free} onOpenResult={() => changeAnalysisTab("review")} />
         <TabsContent value="newspaper" className="-mx-1 -mt-2 sm:mx-0">
           <RaceNewspaper key={data.race.raceId} start={data.race.start} startsAt={data.race.startsAt} updated={data.race.updated} scratched={data.scratched}
             onHorse={(horse) => { if (activeHorse?.number !== horse.number) onHorse(horse); changeAnalysisTab("detail"); }}
@@ -1242,20 +1241,8 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
               <MyPickCheck horses={data.horses} marks={{ main: data.picks?.main?.number, rival: data.picks?.rival?.number, longshot: data.picks?.longshot?.number }} scratched={(data.scratched ?? []).map(s => s.number)} />
             </>}
           </PickCards>
-        <div className="mb-5 mt-4 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-3">
+        <div className="mb-5 mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <RaceConfidenceCard confidence={data.confidence} nar={data.race.league === "nar"} reference={data.narReference} />
-          <Card className="border-slate-700 bg-panel text-white">
-            <CardContent className="flex gap-3 p-4">
-              <Gauge className="text-amber-300" />
-              <div>
-                <p className="text-xs text-slate-400">{data.race.league==="nar"?"近走の先行構成":"展開予測"}</p>
-                <p className="font-bold">{data.pace.label}</p>
-                <p className="mt-1 text-sm text-slate-400">
-                  {data.pace.detail}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
           <Card className="border-slate-700 bg-panel text-white">
             <CardContent className="flex gap-3 p-4">
               <AlertTriangle className="text-rose-300" />
@@ -1293,9 +1280,9 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
           ) : (
             <HeldPanel text="着順別モデルの結果を取得できないため、着順適性ランキングを保留しています。" />
           )}
-          <h2 className="mb-3 mt-6 text-lg font-bold">全頭評価・馬の詳細</h2>
+          <h2 className="mb-3 mt-6 text-lg font-bold">全頭の総合評価・馬の詳細</h2>
           <p className="mb-3 text-xs leading-5 text-slate-500">
-            {rankingReady ? "順位と評価点はレース内の比較用です。評価点は勝率ではありません。" : "総合順位は保留中のため、馬番順で表示しています。"}
+            {rankingReady ? "総合評価＝1〜3着に来る力をまとめた、レース内の比較用の点（勝率ではありません）。本命は「1着に一番近い馬」（1着適性1位）なので、総合の1位と違うことがあります。" : "総合順位は保留中のため、馬番順で表示しています。"}
           </p>
           <div className="overflow-hidden rounded-2xl border border-slate-700 bg-panel">
             {shownHorses.map((horse, index) => {
@@ -1315,7 +1302,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-semibold">
-                        {visibleMark(horse.mark)} {horse.name}
+                        {markFor(horse, data.picks) && <span className="mr-1 text-amber-300">{markFor(horse, data.picks)}</span>}{horse.name}
                       </p>
                       <p className="truncate text-xs text-slate-500">
                         {favorites.isHorse(horse.horseId) && <span className="mr-1 rounded bg-amber-300/15 px-1 text-[10px] text-amber-200">★注目馬</span>}
@@ -1510,14 +1497,9 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-slate-400">
-                    予想{" "}
-                    <span className="font-bold text-white">
-                      {visibleMark(predicted?.mark)}
-                    </span>
-                    {predicted && overallRankOf(data, predicted)
-                      ? `・総合${overallRankOf(data, predicted)}位`
-                      : ""}
-                    {predicted && rolesReady ? `・1着適性${firstRank(predicted)}位` : ""}
+                    {predicted && roleFor(predicted.number, data.picks) && <span className="mr-1 font-bold text-white">{markFor(predicted, data.picks)}{roleFor(predicted.number, data.picks)}</span>}
+                    {[predicted && overallRankOf(data, predicted) ? `総合${overallRankOf(data, predicted)}位` : "",
+                      predicted && rolesReady ? `1着適性${firstRank(predicted)}位` : ""].filter(Boolean).join("・")}
                   </p>
                 </button>
               );
@@ -2548,7 +2530,7 @@ function HorseDetails({ horse, data }: { horse: Horse; data: Analysis }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-lg font-bold sm:text-xl">
-            {visibleMark(horse.mark)} {horse.number} {horse.name}
+            {markFor(horse, data.picks) ? `${markFor(horse, data.picks)} ` : ""}{horse.number} {horse.name}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {horse.gate}枠・{horse.popularity > 0 ? `${horse.popularity}人気` : "人気未発表"}・単勝{" "}
@@ -2894,15 +2876,32 @@ function PickCards({ data, onHorse, children }: { data: Analysis; onHorse: (hors
         })}
       </div>
       <p className="mt-2 text-[11px] leading-5 text-slate-500">
-        本命・対抗・穴候補はREINの参考評価です。
+        本命・対抗・穴候補はREINの参考評価です。本命＝REINが1着に一番近いと見た馬（1着適性1位）。
       </p>
+      <AxisNote data={data} />
       <ValueHorses data={data} onHorse={onHorse} />
       {children}
-      <LongshotRoles data={data} onHorse={onHorse} />
+      {/* 妙味馬と中身が近いので、はじめは畳んでおく（開け閉めは端末に保存）。 */}
+      <Fold id="longshot-roles" title="着順別の穴馬適性" hint="人気薄の中で、1着・2着・3着の適性が高い馬" className="mt-4 [&>div>section]:mt-0 [&>div>section]:border-0">
+        <LongshotRoles data={data} onHorse={onHorse} />
+      </Fold>
     </>
   );
 }
 
+
+// 本命（REINの1着適性1位）と、参考買い目の軸（単勝の本線）が違うときに、その理由を1行で出す。
+// 買い目は人気を重く見て組むので、半分くらいのレースで本命とは別の馬（多くは1番人気）が軸になる。
+function AxisNote({ data }: { data: Analysis }) {
+  const axis = ticketAxis(data.tickets);
+  const main = data.picks?.main?.number;
+  if (!axis || !main || axis === main || data.evaluation?.tickets === "held") return null;
+  const horse = data.horses.find(h => h.number === axis);
+  if (!horse) return null;
+  return <p data-testid="axis-note" className="mt-2 rounded-lg border border-sky-300/30 bg-sky-300/[.06] p-2.5 text-xs leading-5 text-sky-100">
+    参考買い目の軸は <b className="text-white">{horse.number} {horse.name}</b>{horse.popularity > 0 ? `（${horse.popularity}番人気）` : ""}です。買い目は人気も重く見て組むため、本命の{main}番とは別の馬が軸になっています。
+  </p>;
+}
 
 // 妙味馬: 穴候補 widened to 1着適性3〜8位 (JRA: REIN above the market model; NAR: above 人気順位).
 function ValueHorses({ data, onHorse }: { data: Analysis; onHorse: (horse: Horse) => void }) {
@@ -2996,11 +2995,10 @@ function LongshotRoles({ data, onHorse }: { data: Analysis; onHorse: (horse: Hor
           <p className="mt-1 text-xs text-slate-400">{horse.popularity}番人気・単勝{horse.odds === null ? "未取得" : `${horse.odds}倍`}</p>
           <p className="mt-3 font-bold text-cyan-200">{label}適性 全頭中{overallRank}位</p>
           <p className="mt-1 text-[11px] text-slate-400">{horse.popularity > overallRank ? `人気順位より${horse.popularity - overallRank}位上位` : "人気順位を上回る評価ではありません"}</p>
-          <div className="mt-3 border-t border-rose-400/15 pt-2">
+          {!!horse.roleReasons?.[role]?.length && <div className="mt-3 border-t border-rose-400/15 pt-2">
             <p className="text-xs text-slate-300">{label}モデルの評価要因</p>
             {reasonViews(horse.roleReasons?.[role], 2).map((reason, i) => <p key={i} className={`mt-1 break-words text-xs leading-5 ${reason.direction === "up" ? "text-cyan-200" : "text-rose-300"}`}>{reason.direction === "up" ? "↑" : "↓"} {reason.label}</p>)}
-            {!horse.roleReasons?.[role]?.length && <p className="mt-1 text-xs text-slate-500">要因データは未取得です。</p>}
-          </div>
+          </div>}
         </button>)}
       </div>
       {!result.candidates.length && <p className="mt-3 text-sm text-slate-400">{result.reason ?? "この人気条件に該当する馬はいません。"}</p>}

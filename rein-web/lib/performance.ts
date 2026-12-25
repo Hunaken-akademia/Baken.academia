@@ -31,7 +31,8 @@ const STAKE = 100;
 const ORDERED = new Set(["馬単", "3連単"]);
 
 export function ticketTypeKey(type: string) {
-  return type.replace(/^三連/, "3連");
+  // 地方の払戻は「三連複」「枠連複」「馬連複」と書かれることがある（枠連複のままだと地方の枠連が照合されなかった）。
+  return type.trim().replace(/^三連/, "3連").replace(/^(枠連|馬連)複$/, "$1").replace(/^馬連単$/, "馬単");
 }
 
 function selectionKey(type: string, selection: string) {
