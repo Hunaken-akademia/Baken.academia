@@ -13,9 +13,11 @@ export type NewspaperInput = {
   picks?: Picks; horses: Horse[]; tickets: Ticket[]; ticketsHeld?: boolean; rolesReady: boolean;
   pace: { label: string }; confidence?: string | null; kindLabel?: string | null; free?: boolean;
 };
+// 1％に満たない馬を「0%」と書かない
+export const paperPercent = (value: number) => value < 0.01 ? "<1%" : `${Math.round(value * 100)}%`;
 export type PaperMark = "◎" | "○" | "▲" | "△" | "☆";
 export type PaperRow = {
-  horse: Horse; mark: PaperMark | null; comment: string; top3: number | null;
+  horse: Horse; mark: PaperMark | null; comment: string; win: number | null; top3: number | null;
   recent: Array<{ rank: number | null }>;
 };
 export type PaperBet = { type: string; points: number; axis: number | null; partners: string[] };
@@ -71,7 +73,7 @@ export function buildNewspaper(input: NewspaperInput): Newspaper {
   const byNumber = (n?: number) => horses.find(h => h.number === n);
   const main = marks.size ? byNumber(picks?.main?.number) : undefined, rival = marks.size ? byNumber(picks?.rival?.number) : undefined;
   const longshot = marks.get(picks?.longshot?.number ?? -1) === "☆" ? byNumber(picks?.longshot?.number) : undefined;
-  const percents = new Map((flat ? marketPercents(horses, league) : null)?.map(p => [p.number, p.top3]));
+  const percents = new Map((flat ? marketPercents(horses, league) : null)?.map(p => [p.number, p]));
   const early = horses.filter(h => typeof h.earlyPosition === "number").sort((a, b) => a.earlyPosition! - b.earlyPosition! || a.number - b.number);
   // 同じ位置の馬がいるときは「いちばん前」と書かない
   const leader = flat && early.length > 1 && early[0].earlyPosition! < early[1].earlyPosition! ? early[0].number : null;
@@ -88,7 +90,7 @@ export function buildNewspaper(input: NewspaperInput): Newspaper {
     return out.join("・");
   };
   const rows = [...horses].sort((a, b) => a.number - b.number).map(horse => ({
-    horse, mark: marks.get(horse.number) ?? null, comment: comment(horse), top3: percents.get(horse.number) ?? null,
+    horse, mark: marks.get(horse.number) ?? null, comment: comment(horse), win: percents.get(horse.number)?.win ?? null, top3: percents.get(horse.number)?.top3 ?? null,
     recent: hasRuns ? (horse.recent?.runs ?? []).slice(0, 3).map(r => ({ rank: r[3] })) : (horse.recentPositions ?? []).slice(0, 3).map(p => ({ rank: lastCorner(p) })),
   }));
 
@@ -118,6 +120,6 @@ export function buildNewspaper(input: NewspaperInput): Newspaper {
     sub: paceText,
     facts: [...(kind ? [{ label: "レースの型", value: kind }] : []), { label: league === "nar" ? "近走の先行構成" : "展開", value: input.pace.label }, ...(input.confidence ? [{ label: "上位3頭への集中", value: input.confidence }] : [])],
     bets, axisNote: main && axisHorse && axisHorse.number !== main.number ? `買い目の軸は${axisHorse.number}番 ${axisHorse.name}です。買い目は人気も合わせて組むため、◎と違うことがあります。` : null,
-    rows, recentLabel: hasRuns ? "近3走" : "近走4角", recentNote: hasRuns ? "近3走は左が前走の着順" : "近走4角は最後のコーナーの順位（左が前走）", lanes, view, course,
+    rows, recentLabel: hasRuns ? "近3走" : "近走4角", recentNote: hasRuns ? "右下の四角は近3走の着順（左が前走）" : "右下の四角は近走の4角順位（左が前走）", lanes, view, course,
   };
 }

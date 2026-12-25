@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const built = await build({ entryPoints: [fileURLToPath(new URL("../lib/race-newspaper.ts", import.meta.url))], bundle: true, format: "esm", platform: "node", write: false, logLevel: "silent" });
-const { buildNewspaper, paperBet, paperMarks, shortRaceName } = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
+const { buildNewspaper, paperBet, paperMarks, paperPercent, shortRaceName } = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
 
 const run = (name, finish, speed = 3) => ["2026-11-01", name, "", finish, speed, 3, "1"];
 const horse = (number, extra = {}) => ({ number, gate: number, name: `馬${number}`, score: 80, odds: number * 2, popularity: number, mark: "", style: "先行", verdict: "", positives: [], cautions: [],
@@ -38,7 +38,7 @@ test("◎と買い目の軸が違うときだけ説明を出す", () => {
 test("オッズが1頭でも欠けると3着内％と型を出さない", () => {
   const horses = base().horses; horses[2].odds = null;
   const paper = buildNewspaper(base({ horses }));
-  assert.ok(paper.rows.every(r => r.top3 === null));
+  assert.ok(paper.rows.every(r => r.top3 === null && r.win === null));
   assert.ok(!paper.facts.some(f => f.label === "レースの型"));
 });
 test("無料版は買い目・△・レースの型・コース傾向を出さない（買い目が届いていても）", () => {
@@ -65,8 +65,14 @@ test("短評：全勝・上がり1位・レース名の短縮", () => {
   assert.equal(rows[3].comment, "未勝利2着・上がり1位");
   assert.equal(shortRaceName("メイクデビュー阪神"), "新馬");
 });
+test("予想は1着％と3着内％の両方を出し、1着％は全頭で100％、1％未満は0％と書かない", () => {
+  const rows = buildNewspaper(base()).rows;
+  assert.ok(Math.abs(rows.reduce((sum, r) => sum + r.win, 0) - 1) < 1e-9);
+  assert.ok(rows.every(r => r.top3 >= r.win));
+  assert.deepEqual([0.004, 0.152, 0.3].map(paperPercent), ["<1%", "15%", "30%"]);
+});
 test("ばんえい・障害では隊列と％を出さない", () => {
   const paper = buildNewspaper(base({ race: { league: "nar", title: "帯広 1R", course: "ばんえい200m", condition: "" } }));
   assert.equal(paper.lanes.length, 0);
-  assert.ok(paper.rows.every(r => r.top3 === null));
+  assert.ok(paper.rows.every(r => r.top3 === null && r.win === null));
 });

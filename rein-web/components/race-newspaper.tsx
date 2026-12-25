@@ -2,7 +2,7 @@
 // 📰 競馬新聞ページ：レース画面の1ページ目。中身は lib/race-newspaper.ts、見た目は race-newspaper.module.css。
 import type { ReactNode } from "react";
 import { FreeLocked } from "@/components/free-mode";
-import { buildNewspaper, type NewspaperInput } from "@/lib/race-newspaper";
+import { buildNewspaper, paperPercent, type NewspaperInput } from "@/lib/race-newspaper";
 import type { Horse } from "@/lib/horse-types";
 import s from "./race-newspaper.module.css";
 
@@ -42,13 +42,14 @@ export function RaceNewspaper({ input, start, startsAt, updated, scratched, onHo
       : <p className={s.note}>買い目は、人気と着順の評価がそろってから出ます。</p>}
 
     <Bar title="出走表" note={paper.recentNote} />
-    <div className={s.th} aria-hidden="true"><span>印</span><span>番</span><span>馬名・騎手・短評</span><span>単勝</span><span>3着内</span><span>{paper.recentLabel}</span></div>
-    {paper.rows.map(({ horse, mark, comment, top3, recent }) => <button type="button" key={horse.number} onClick={() => onHorse(horse)} data-horse={horse.number} className={`${s.row} ${mark ? s.on : ""}`}>
+    <div className={s.th} aria-hidden="true"><span>印</span><span>番</span><span>馬名・騎手・短評</span><span>単勝</span><span>予想 1着/3着内</span></div>
+    {paper.rows.map(({ horse, mark, comment, win, top3, recent }) => <button type="button" key={horse.number} onClick={() => onHorse(horse)} data-horse={horse.number} className={`${s.row} ${mark ? s.on : ""}`}>
       <span className={`${s.mark} ${mark === "◎" ? s.red : ""}`}>{mark}</span><Num horse={horse} />
-      <span className={s.name}><b>{horse.name}</b><span>{[horse.jockey?.replace(/\s+/g, ""), horse.style].filter(Boolean).join("　")}</span><em>{comment}</em></span>
+      <span className={s.name}><b>{horse.name}</b><span>{[horse.jockey?.replace(/\s+/g, ""), horse.style].filter(Boolean).join("　")}</span></span>
       <span className={s.odds}><b className={horse.odds !== null && horse.odds < 10 ? s.red : ""}>{horse.odds === null ? "—" : horse.odds.toFixed(1)}</b><span>{horse.popularity > 0 ? `${horse.popularity}番人気` : "当日"}</span></span>
-      <span className={s.pct}>{top3 === null ? "—" : <>{Math.round(top3 * 100)}<small>%</small></>}</span>
-      <span className={s.recent}>{recent.map((r, i) => <i key={i} data-rank={r.rank !== null && r.rank <= 3 ? r.rank : 0}>{r.rank ?? "－"}</i>)}</span>
+      <span className={s.pct}>{win === null || top3 === null ? "—" : <><b>{paperPercent(win)}</b>/{paperPercent(top3)}</>}</span>
+      <em className={s.comment}>{comment}</em>
+      <span className={s.recent} aria-label={paper.recentLabel}>{recent.map((r, i) => <i key={i} data-rank={r.rank !== null && r.rank <= 3 ? r.rank : 0}>{r.rank ?? "－"}</i>)}</span>
     </button>)}
     {!!scratched?.length && <p className={s.note}>取消・除外：{scratched.map(x => `${x.number} ${x.name}`).join("、")}</p>}
     <p className={s.note}>馬を押すと詳しいデータが開きます。▲は1着適性で◎○☆の次の馬{free ? "" : "、△は馬連の本線に入っている馬"}です。</p>
@@ -58,6 +59,6 @@ export function RaceNewspaper({ input, start, startsAt, updated, scratched, onHo
     {paper.view.length > 0 && <><Bar title="REINの見解" /><div className={s.view}>{paper.view.map(v => <p key={v}>{v}</p>)}</div></>}
     {paper.course && <><Bar title="このコースの傾向" note={paper.course.period} />
       <p className={s.course}><b>{paper.course.name}</b>　{paper.course.headline}<br />1番人気の成績　1着 <b>{paper.course.fav.win}%</b>　3着内 <b>{paper.course.fav.top3}%</b></p></>}
-    <p className={s.foot}>3着内％は単勝オッズと過去の成績から出した目安です。的中や利益を保証するものではありません。オッズは公式でご確認ください。馬券は20歳から。</p>
+    <p className={s.foot}>予想の1着・3着内％は、いまの単勝オッズを過去の成績に合わせて直した目安です。的中や利益を保証するものではありません。オッズは公式でご確認ください。馬券は20歳から。</p>
   </article>;
 }
