@@ -78,7 +78,10 @@ export type FinderRow = {
   graded?: boolean;
   // 危険人気馬（通知の「危険人気馬」に使う）。strong＝地方の「人気馬の慎重評価」、weak＝中央の弱めの印。
   danger?: DangerHorse[];
+  outsiders?: OutsiderPick[];
 };
+// 人気薄の本命・対抗（REINの本命・対抗が4番人気以下）。レース画面「まとめ」の赤い札と同じ決め方。
+export type OutsiderPick = { role: "本命" | "対抗"; number: number; name: string; popularity: number };
 export type DangerHorse = { number: number; name: string; popularity: number; level: "strong" | "weak" };
 export type RaceFinder = { date: string; league: League; generatedAt: string; rows: FinderRow[]; error?: string };
 
@@ -114,6 +117,15 @@ export function dangerHorses(league: League, payload: Record<string, any>): Dang
     return h && Number.isFinite(Number(h.number)) ? [{ number: Number(h.number), name: String(h.name ?? ""), popularity: Number(h.popularity), level: "strong" as const }] : [];
   });
 }
+export function outsiderPicks(payload: Record<string, any>): OutsiderPick[] {
+  if (payload.picks?.status !== "ready") return [];
+  const horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
+  return ([["本命", payload.picks?.main], ["対抗", payload.picks?.rival]] as const).flatMap(([role, pick]) => {
+    const h = horses.find(item => Number(item.number) === Number(pick?.number));
+    const pop = Number(h?.popularity);
+    return h && pop >= 4 ? [{ role, number: Number(h.number), name: String(h.name ?? ""), popularity: pop }] : [];
+  });
+}
 export function finderRow(raceId: string, league: League, venue: string, payload: Record<string, any>): FinderRow {
   const race = payload.race ?? {}, horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
   const classified = classifyRace(league, horses.map(h => h.odds));
@@ -131,7 +143,7 @@ export function finderRow(raceId: string, league: League, venue: string, payload
     oddsAt: race.dataTimes?.odds ?? prediction.generatedAt ?? null,
     result: payload.review?.isFinished ? trifectaResult(payload.review.payouts) : null, verified,
     value: payload.picks?.status === "ready" && Array.isArray(payload.picks?.valueHorses) ? payload.picks.valueHorses.length : 0,
-    teppan, danger: dangerHorses(league, payload), favoriteFinish: payload.review?.isFinished && Number.isFinite(Number(finish?.finish)) ? Number(finish.finish) : null,
+    teppan, danger: dangerHorses(league, payload), outsiders: outsiderPicks(payload), favoriteFinish: payload.review?.isFinished && Number.isFinite(Number(finish?.finish)) ? Number(finish.finish) : null,
   };
 }
 

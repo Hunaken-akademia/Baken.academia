@@ -10,7 +10,7 @@
 // 同じ通知を二度送らないよう、送る前に rein_push_sent に (user_id, kind, key) を入れ、入った分だけ送る。
 
 // graded＝重賞（中央）、teppan＝鉄板（地方）、danger＝危険人気馬（2026-12-13 会員のリクエスト「買わなくていい人気馬」）、solid/middle/rough＝固め・中穴・荒れそう、value＝妙味馬、fav＝お気に入りの馬・騎手。
-export const PICK_KINDS = ["graded", "teppan", "danger", "solid", "middle", "rough", "value", "fav"];
+export const PICK_KINDS = ["graded", "teppan", "danger", "outsiderMain", "outsiderRival", "solid", "middle", "rough", "value", "fav"];
 export const LEAD_CHOICES = [5, 10, 15];
 export const DEFAULT_PREFS = Object.freeze({ picks: true, pickKinds: Object.freeze(["graded", "teppan", "fav"]), lead: 10, watch: true, chat: true, important: true });
 const KIND_LABEL = { solid: "固め", middle: "中穴", rough: "荒れそう" };
@@ -62,6 +62,9 @@ export function pickTexts(row, kinds, favorites = []) {
     // 中央は弱めの印（同じオッズの人気馬より少し来ない程度）。強い言い方にしない。
     if (weak.length) out.push(`△人気ほどは来ない傾向（弱め）：${weak.map(label).join("、")}`);
   }
+  // 人気薄の本命・対抗（2026-12-25 会員のリクエスト）。レース画面「まとめ」の赤い札と同じ。
+  const outsiders = (row.outsiders ?? []).filter(o => kinds.includes(o.role === "本命" ? "outsiderMain" : "outsiderRival"));
+  if (outsiders.length) out.push(`🔴${outsiders.map(o => `人気薄の${o.role}：${o.number}番${o.name}（${o.popularity}番人気）`).join("、")}`);
   if (row.kind && kinds.includes(row.kind)) out.push(KIND_LABEL[row.kind]);
   if ((row.value ?? 0) > 0 && kinds.includes("value")) out.push(`妙味馬${row.value}頭`);
   if (favorites.length && kinds.includes("fav")) out.push(`⭐お気に入り：${favorites.slice(0, 3).map(i => `${i.number}番${i.horse}${i.reasons?.includes("jockey") && i.jockey ? `（${i.jockey}）` : ""}`).join("、")}${favorites.length > 3 ? ` ほか${favorites.length - 3}頭` : ""}`);
