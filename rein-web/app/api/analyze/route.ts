@@ -984,7 +984,7 @@ async function analyze(request: NextRequest) {
     // Top4 (missing odds, no market model output) it is held rather than silently
     // replaced by the legacy-only order. The preview keeps its labelled provisional order.
     const overallReady = roleModelReady && (preview || (popularityComplete && marketTop4Applied));
-    // Tickets keep their own rule (popularity 70% + role models 30%) and need both inputs.
+    // Tickets keep their own rule (win odds^0.85 x role models^0.2, or popularity 70% + role models 30% without odds) and need both inputs.
     const ticketsReady = roleModelReady && (preview || popularityComplete);
     const picks = selectPicks(raw, {
       roleModelReady,
@@ -1128,8 +1128,8 @@ async function analyze(request: NextRequest) {
           : "総合順位：上位4頭＝市場差式、5位以下＝従来順",
         strategy: preview
           ? "買い目：着順別REIN（市場情報は未反映）"
-          : "買い目：全券種＝人気70%＋着順別REIN30%",
-        markPolicy: "本命・対抗＝1着適性1位・2位／穴候補＝1着適性3〜6位で4番人気以下かつ1着評価が市場を上回る馬",
+          : "買い目：全券種＝単勝オッズ×着順別REIN（オッズ0.85・REIN0.2の掛け合わせ）",
+        markPolicy: "本命＝AIとオッズを合わせた1着確率の1位・対抗＝残りで1着適性が最上位（そろわないときは1着適性1位・2位）／穴候補＝1着適性3〜6位で4番人気以下かつ1着評価が市場を上回る馬",
       },
       pace: {
         label: pace,

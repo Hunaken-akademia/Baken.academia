@@ -151,3 +151,21 @@ test('NAR historical overlapping hole is displayed once, without changing frozen
   assert.deepEqual(historical,snapshot);
   assert.equal(distinctLongshot({...historical,longshotCandidates:historical.longshotCandidates.slice(0,2)}),null);
 });
+
+test('中央: 本命 = REIN×市場の1着確率1位、対抗 = 残りで1着適性の最上位', () => {
+  const horses = [horse(1, .40, 3, .10, .12), horse(2, .25, 1, .45, .40), horse(3, .20, 2, .30, .30), horse(4, .15, 4, .15, .18)];
+  const picks = selectPicks(horses, { roleModelReady: true, marketReady: true });
+  assert.equal(picks.mainBasis, 'rein-market');
+  assert.deepEqual([picks.main.number, picks.main.firstRank], [2, 2]);
+  assert.deepEqual([picks.rival.number, picks.rival.firstRank], [1, 1]);
+  // Same horse on top in both: 対抗 is the next by 1着適性.
+  const same = selectPicks([horse(1, .5, 1, .5, .5), horse(2, .3, 2, .3, .3), horse(3, .2, 3, .2, .2)], { roleModelReady: true, marketReady: true });
+  assert.deepEqual([same.main.number, same.rival.number], [1, 2]);
+  // A missing combined probability keeps the 1着適性 order; NAR (marketReady false) never switches.
+  const partial = selectPicks([horse(1, .4, 3, .1, .12), horse(2, .3, 1, .5, null), horse(3, .3, 2, .4, .4)], { roleModelReady: true, marketReady: true });
+  assert.equal(partial.mainBasis, undefined);
+  assert.equal(partial.main.number, 1);
+  const nar = selectPicks(horses, { roleModelReady: true, marketReady: false });
+  assert.equal(nar.main.number, 1);
+  assert.equal(nar.mainBasis, undefined);
+});
