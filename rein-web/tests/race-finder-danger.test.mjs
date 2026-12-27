@@ -39,3 +39,11 @@ test('local: only the adopted narReference danger numbers', () => {
   assert.deepEqual(dangerHorses('nar', { horses, narReference: { danger: { status: 'held', numbers: [1] } } }), []);
   assert.deepEqual(dangerHorses('nar', { horses }), []);
 });
+
+test('outsider picks: REIN main / rival at popularity 4 or lower', async () => {
+  const { outsiderPicks } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+  const horses = [{ number: 14, name: 'A', popularity: 4 }, { number: 4, name: 'B', popularity: 2 }, { number: 9, name: 'C', popularity: 7 }];
+  assert.deepEqual(outsiderPicks({ horses, picks: { status: 'ready', main: { number: 14 }, rival: { number: 4 } } }), [{ role: '本命', number: 14, name: 'A', popularity: 4 }]);
+  assert.deepEqual(outsiderPicks({ horses, picks: { status: 'ready', main: { number: 4 }, rival: { number: 9 } } }).map(o => o.role), ['対抗']);
+  assert.deepEqual(outsiderPicks({ horses, picks: { status: 'pending', main: { number: 14 } } }), []);
+});

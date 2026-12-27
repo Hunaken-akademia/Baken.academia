@@ -101,3 +101,12 @@ test('central danger horses are sent as the weaker mark', () => {
   const out = planRaceNotices({ users: [user('a', 'jra', { pickKinds: ['danger'] })], rows, now });
   assert.equal(out[0].payload.body, '発走 14:10（あと9分）｜△人気ほどは来ない傾向（弱め）：4番カブリ（2番人気）');
 });
+
+test('outsider main / rival (the red 人気薄の本命・対抗 tag) are sent only for the chosen roles', () => {
+  const outsiders = [{ role: '本命', number: 14, name: 'ソラニワラエバ', popularity: 4 }, { role: '対抗', number: 4, name: 'モリノ', popularity: 6 }];
+  const rows = [row('202612124411', 9, { outsiders })];
+  const out = planRaceNotices({ users: [user('a', 'nar', { pickKinds: ['outsiderMain'] }), user('b', 'nar', { pickKinds: ['outsiderMain', 'outsiderRival'] }), user('c', 'nar', { pickKinds: ['value'] })], rows, now });
+  assert.deepEqual(out.map(n => n.userId), ['a', 'b']);
+  assert.equal(out[0].payload.body, '発走 14:10（あと9分）｜🔴人気薄の本命：14番ソラニワラエバ（4番人気）');
+  assert.equal(out[1].payload.body, '発走 14:10（あと9分）｜🔴人気薄の本命：14番ソラニワラエバ（4番人気）、人気薄の対抗：4番モリノ（6番人気）');
+});

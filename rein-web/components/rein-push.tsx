@@ -11,6 +11,8 @@ const PICK_CHOICES: Array<{ key: string; label: string; note: string; only?: "jr
   { key: "graded", label: "🏆 重賞", note: "中央", only: "jra" },
   { key: "teppan", label: "◎ 鉄板", note: "地方", only: "nar" },
   { key: "danger", label: "⚠ 危険人気馬（過信禁物の1〜3番人気）", note: "地方は⚠（4レースに1回ほど）、中央は弱めの△（5レースに1回ほど）" },
+  { key: "outsiderMain", label: "🔴 人気薄の本命", note: "REINの本命が4番人気以下・7レースに1回ほど" },
+  { key: "outsiderRival", label: "🔴 人気薄の対抗", note: "REINの対抗が4番人気以下・3レースに1回ほど" },
   { key: "solid", label: "固め", note: "多め" },
   { key: "middle", label: "中穴", note: "多め" },
   { key: "rough", label: "荒れそう", note: "多め" },
