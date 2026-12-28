@@ -20,7 +20,7 @@ export type PaperRow = {
   horse: Horse; mark: PaperMark | null; comment: string; win: number | null; top3: number | null;
   recent: Array<{ rank: number | null }>;
 };
-export type PaperBet = { type: string; points: number; axis: number | null; partners: string[] };
+export type PaperBet = { type: string; points: number; axis: number | null; partners: string[]; combos: string[] };
 export type Newspaper = {
   headline: { name: string; line: string | null } | null; sub: string;
   facts: Array<{ label: string; value: string }>;
@@ -57,12 +57,12 @@ export function paperMarks(input: Pick<NewspaperInput, "picks" | "horses" | "tic
 
 const mainline = (tickets: Ticket[], type: string) => tickets.find(t => t.type === type)?.tiers.find(t => t.group === "本線")?.selections ?? [];
 
-// 全部の目に入っている馬がいれば「軸 − 相手」にまとめる
+// 全部の目に入っている馬がいれば軸。画面は combos を1点ずつ箱で出し、軸の番号だけ赤くする
 export function paperBet(type: string, selections: string[]): PaperBet {
   const sets = selections.map(s => s.split("-"));
-  if (sets.length === 1 && sets[0].length === 1) return { type, points: 1, axis: Number(sets[0][0]), partners: [] };
+  if (sets.length === 1 && sets[0].length === 1) return { type, points: 1, axis: Number(sets[0][0]), partners: [], combos: selections };
   const axis = sets.length > 1 && sets[0].length > 1 ? sets[0].find(n => sets.every(s => s.includes(n))) : undefined;
-  return { type, points: selections.length, axis: axis ? Number(axis) : null, partners: axis ? sets.map(s => s.filter(n => n !== axis).join("-")) : selections };
+  return { type, points: selections.length, axis: axis ? Number(axis) : null, partners: axis ? sets.map(s => s.filter(n => n !== axis).join("-")) : selections, combos: selections };
 }
 
 export function buildNewspaper(input: NewspaperInput): Newspaper {

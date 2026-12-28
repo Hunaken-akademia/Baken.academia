@@ -27,9 +27,9 @@ test("評価が保留なら印を付けず、買い目が保留なら△も買�
   assert.ok(!paper.rows.some(r => r.mark === "△"));
 });
 test("全部の目に入る馬がいれば軸でまとめ、いなければ目をそのまま並べる", () => {
-  assert.deepEqual(paperBet("馬連", ["4-11", "11-13"]), { type: "馬連", points: 2, axis: 11, partners: ["4", "13"] });
-  assert.deepEqual(paperBet("3連複", ["1-3-11", "1-3-12", "4-5-6"]), { type: "3連複", points: 3, axis: null, partners: ["1-3-11", "1-3-12", "4-5-6"] });
-  assert.deepEqual(paperBet("単勝", ["11"]), { type: "単勝", points: 1, axis: 11, partners: [] });
+  assert.deepEqual(paperBet("馬連", ["4-11", "11-13"]), { type: "馬連", points: 2, axis: 11, partners: ["4", "13"], combos: ["4-11", "11-13"] });
+  assert.deepEqual(paperBet("3連複", ["1-3-11", "1-3-12", "4-5-6"]), { type: "3連複", points: 3, axis: null, partners: ["1-3-11", "1-3-12", "4-5-6"], combos: ["1-3-11", "1-3-12", "4-5-6"] });
+  assert.deepEqual(paperBet("単勝", ["11"]), { type: "単勝", points: 1, axis: 11, partners: [], combos: ["11"] });
 });
 test("◎と買い目の軸が違うときだけ説明を出す", () => {
   assert.match(buildNewspaper(base()).axisNote, /4番/);

@@ -42,7 +42,7 @@ export function RaceNewspaper({ input, start, startsAt, updated, scratched, onHo
     <Bar title="参考買い目" note={paper.bets.length ? "本線だけ。対抗・穴は「まとめ」" : undefined} />
     {free ? <FreeLocked className="m-2.5" title="参考買い目（本線・対抗・穴）" text="REINの評価から作った単勝〜3連単の参考買い目は会員版で見られます。" />
       : paper.bets.length ? <div className={s.bets}>{paper.bets.map(b => <div key={b.type}><b className={s.betType}>{b.type}</b>
-        <p>{b.axis !== null && <strong>{b.axis}</strong>}{b.axis !== null && b.partners.length > 0 && " − "}{b.partners.map((p, i) => <span key={p}>{p}{b.axis !== null && !p.includes("-") && i < b.partners.length - 1 ? "・" : ""}</span>)}</p><small>{b.points}点</small></div>)}
+        <p>{b.combos.map(c => <span key={c}>{c.split("-").map((n, i) => <span key={i}>{i > 0 && <i>-</i>}{b.axis !== null && Number(n) === b.axis ? <strong>{n}</strong> : n}</span>)}</span>)}</p><small>{b.points}点</small></div>)}
         {paper.axisNote && <p className={s.note}>{paper.axisNote}</p>}</div>
       : <p className={s.note}>買い目は、人気と着順の評価がそろってから出ます。</p>}
 
