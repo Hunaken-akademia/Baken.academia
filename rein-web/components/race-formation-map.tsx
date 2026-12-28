@@ -1,23 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { courseStages, horseSequences, predictCorner, stagePosition, type MapHorse } from "@/lib/corner-reference";
+import { courseStages, horseSequences, marketReady, predictCorner, stagePosition, type MapHorse } from "@/lib/corner-reference";
 
 const frameColors = ["#94a3b8", "#ffffff", "#1a1a1a", "#d3262b", "#1f55c4", "#f3d02f", "#177a3b", "#f0861f", "#f3a0bd"];
 const styleOrder: Record<string, number> = { "逃げ": 1, "先行": 2, "好位": 3, "差し": 4, "追込": 5 };
 
 export function RaceFormationMap({ horses, title, course, raceId, pace, league = "jra", scenario }: {
-  horses: MapHorse[]; title: string; course: string; raceId: string; pace: string; league?: "jra" | "nar"; scenario?: { label: string; positions: Record<number, Record<number, number | null>> };
+  horses: Array<MapHorse & { popularity?: number | null }>; title: string; course: string; raceId: string; pace: string; league?: "jra" | "nar"; scenario?: { label: string; positions: Record<number, Record<number, number | null>> };
 }) {
   const [mode, setMode] = useState("ai0");
   const [selected, setSelected] = useState<number | null>(null);
   const nar = league === "nar", banei = nar && /ばんえい/.test(course);
   const stages = nar ? banei ? null : [3,4] : courseStages(title, course);
   const year = raceId.length === 10 ? 2000 + Number(raceId.slice(0, 2)) : Number(raceId.slice(0, 4));
-  const eligible = year >= 2025 && !!stages?.length;
+  const eligible = (nar || year >= 2025) && !!stages?.length;
+  const market = marketReady(horses);
   const options = [
     { id: "style", label: "脚質" },
-    ...((eligible || scenario) ? [{ id: "ai0", label: scenario ? "条件・序盤" : nar ? "暫定序盤" : "AI序盤" }, ...(stages ?? (/直線/.test(course) ? [] : [3,4])).map((n) => ({ id: `ai${n}`, label: `${scenario ? "条件・" : nar ? "暫定" : "AI"}${n}角` }))] : []),
+    ...((eligible || scenario) ? [{ id: "ai0", label: scenario ? "条件・序盤" : "AI序盤" }, ...(stages ?? (/直線/.test(course) ? [] : [3,4])).map((n) => ({ id: `ai${n}`, label: `${scenario ? "条件・" : "AI"}${n}角` }))] : []),
     ...(stages?.length ? [{ id: "past3", label: "前走3角" }, { id: "past4", label: "前走4角" }] : []),
   ];
   const active = options.some((item) => item.id === mode) ? mode : "style";
@@ -26,7 +27,7 @@ export function RaceFormationMap({ horses, title, course, raceId, pace, league =
   const corner = ai ? Number(active.slice(2)) : past ? Number(active.slice(4)) : 0;
 
   const projected = horses.map((horse) => {
-    const estimate = ai && scenario ? (() => { const position = scenario.positions[horse.number]?.[corner]; return position == null ? null : {position, samples: horseSequences(horse).length, low: Math.floor(position), high: Math.ceil(position)}; })() : ai ? nar ? narCorner(horse,corner,horses.length) : predictCorner(horse, corner, horses.length, course) : null;
+    const estimate = ai && scenario ? (() => { const position = scenario.positions[horse.number]?.[corner]; return position == null ? null : {position, samples: horseSequences(horse).length, low: Math.floor(position), high: Math.ceil(position)}; })() : ai ? predictCorner(horse, corner, horses.length, course, { league, market }) : null;
     const prior = past ? stagePosition(horseSequences(horse)[0] ?? [], corner) : null;
     const value = ai ? estimate?.position ?? null : past ? prior : styleOrder[horse.style] ?? null;
     return { horse, value, estimate };
@@ -43,7 +44,7 @@ export function RaceFormationMap({ horses, title, course, raceId, pace, league =
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold">隊列マップ</h2>
-          <span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-semibold text-cyan-200">{ai ? scenario ? `${scenario.label}の仮定` : nar ? "地方・暫定位置取り" : "AI位置取り予測 β" : past ? "前走の通過順位" : "近走の脚質傾向"}</span>
+          <span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-semibold text-cyan-200">{ai ? scenario ? `${scenario.label}の仮定` : "AI位置取り予測 β" : past ? "前走の通過順位" : "近走の脚質傾向"}</span>
         </div>
         <p className="mt-2 text-sm text-slate-300">{nar?"先行構成":"ペース想定"}：{pace}</p>
         <div role="group" aria-label="隊列マップの場面" className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="formation-controls">
@@ -94,9 +95,9 @@ export function RaceFormationMap({ horses, title, course, raceId, pace, league =
           <div className="rounded-xl border border-slate-700 bg-black/10 p-4" aria-live="polite">
             {current ? <>
               <p className="font-bold">{current.horse.number}　{current.horse.name}</p>
-              <p className="mt-2 text-sm text-cyan-200">{current.estimate ? scenario && ai ? `仮定の並び ${current.estimate.position}番手` : `推定 ${current.estimate.position.toFixed(1)}番手 / ${nar ? "過去の範囲" : "目安"} ${current.estimate.low}〜${current.estimate.high}番手` : past ? current.value === null ? "該当コーナーの記録なし" : `前走 ${current.value}番手` : `近走の脚質：${current.horse.style}`}</p>
+              <p className="mt-2 text-sm text-cyan-200">{current.estimate ? scenario && ai ? `仮定の並び ${current.estimate.position}番手` : `推定 ${current.estimate.position.toFixed(1)}番手 / 目安 ${current.estimate.low}〜${current.estimate.high}番手` : past ? current.value === null ? "該当コーナーの記録なし" : `前走 ${current.value}番手` : `近走の脚質：${current.horse.style}`}</p>
               <p className="mt-2 break-words text-xs leading-5 text-slate-400">近走通過順（新しい順）：{horseSequences(current.horse).map((s) => s.join("-")).join(" / ") || "未取得"}</p>
-              {current.estimate && <p className="mt-1 text-xs text-slate-400">{scenario ? "近走通過順" : "この地点の履歴"} {current.estimate.samples}走。履歴が少ない馬は参考度が下がります。</p>}
+              {current.estimate && <p className="mt-1 text-xs text-slate-400">{scenario ? "近走通過順" : "通過順の履歴"} {current.estimate.samples}走{!scenario && market ? "と人気" : ""}から推定。履歴が少ない馬は参考度が下がります。</p>}
             </> : <><p className="font-semibold">位置取りの根拠を見る</p><p className="mt-2 text-sm leading-6 text-slate-400">馬番をタップすると、推定番手と近走の通過順を確認できます。</p></>}
           </div>
           {unknown.length > 0 && <div className="rounded-xl border border-slate-700 p-3"><p className="text-xs text-slate-400">この場面は未判定</p><div className="mt-2 flex flex-wrap gap-2">{unknown.map(({horse}) => <button key={horse.number} type="button" onClick={() => setSelected(horse.number)} className="min-h-10 rounded-lg bg-white/5 px-3 text-sm">{horse.number} {horse.name}</button>)}</div></div>}
@@ -109,9 +110,3 @@ export function RaceFormationMap({ horses, title, course, raceId, pace, league =
   );
 }
 
-function narCorner(horse:MapHorse,stage:number,field:number) {
-  const observations=horseSequences(horse).flatMap((sequence,i)=>{const position=stagePosition(sequence,stage);return position===null?[]:[{position,weight:5-i}];});
-  if(!observations.length)return null;
-  const position=Math.max(1,Math.min(field,observations.reduce((s,v)=>s+v.position*v.weight,0)/observations.reduce((s,v)=>s+v.weight,0)));
-  return {position,samples:observations.length,low:Math.min(...observations.map(v=>v.position)),high:Math.max(...observations.map(v=>v.position))};
-}

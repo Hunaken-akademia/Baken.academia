@@ -1,0 +1,116 @@
+{
+  "protocol": "Ridge alpha=20, train <=2025-12-31, check 2026, audit 2026. Concordance = share of same-race pairs put in the actual order.",
+  "data_through": "2026-12-27",
+  "jra": {
+    "0": {
+      "base": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 2.9838,
+          "q80": 4.6414,
+          "concordance": 0.708,
+          "weighted_only_concordance": 0.6978
+        }
+      },
+      "market": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 2.9252,
+          "q80": 4.5849,
+          "concordance": 0.711,
+          "weighted_only_concordance": 0.6978
+        }
+      }
+    },
+    "1": {
+      "base": {
+        "trainingRows": 17603,
+        "2026": {
+          "races": 1363,
+          "mae": 2.842,
+          "q80": 4.414,
+          "concordance": 0.7157,
+          "weighted_only_concordance": 0.7031
+        }
+      },
+      "market": {
+        "trainingRows": 17603,
+        "2026": {
+          "races": 1363,
+          "mae": 2.7994,
+          "q80": 4.3641,
+          "concordance": 0.7167,
+          "weighted_only_concordance": 0.7031
+        }
+      }
+    },
+    "2": {
+      "base": {
+        "trainingRows": 20111,
+        "2026": {
+          "races": 1558,
+          "mae": 2.8747,
+          "q80": 4.4807,
+          "concordance": 0.7101,
+          "weighted_only_concordance": 0.6958
+        }
+      },
+      "market": {
+        "trainingRows": 20111,
+        "2026": {
+          "races": 1558,
+          "mae": 2.8279,
+          "q80": 4.4423,
+          "concordance": 0.7127,
+          "weighted_only_concordance": 0.6958
+        }
+      }
+    },
+    "3": {
+      "base": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 3.0266,
+          "q80": 4.7187,
+          "concordance": 0.701,
+          "weighted_only_concordance": 0.6905
+        }
+      },
+      "market": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 2.9384,
+          "q80": 4.635,
+          "concordance": 0.7063,
+          "weighted_only_concordance": 0.6905
+        }
+      }
+    },
+    "4": {
+      "base": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 3.0425,
+          "q80": 4.743,
+          "concordance": 0.6938,
+          "weighted_only_concordance": 0.6868
+        }
+      },
+      "market": {
+        "trainingRows": 43539,
+        "2026": {
+          "races": 3005,
+          "mae": 2.9198,
+          "q80": 4.6191,
+          "concordance": 0.705,
+          "weighted_only_concordance": 0.6868
+        }
+      }
+    }
+  }
+}

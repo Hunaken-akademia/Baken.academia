@@ -2,8 +2,8 @@
 import { useMemo, useState } from "react";
 import { scenarioComparison, type ScenarioHorse, type PaceScenarioId } from "@/lib/pace-scenarios";
 const shortLabels = ["基本", "単騎", "控えめ", "激化", "早め", "差し"];
-export function PaceRankComparison({ horses, leaders, roleReady, onSelect }: { horses: ScenarioHorse[]; leaders: number[]; roleReady: boolean; onSelect: (id: PaceScenarioId) => void }) {
-  const columns = useMemo(() => scenarioComparison(horses, leaders, roleReady), [horses, leaders, roleReady]);
+export function PaceRankComparison({ horses, leaders, roleReady, league, onSelect }: { horses: ScenarioHorse[]; leaders: number[]; roleReady: boolean; league?: "jra" | "nar"; onSelect: (id: PaceScenarioId) => void }) {
+  const columns = useMemo(() => scenarioComparison(horses, leaders, roleReady, league), [horses, leaders, roleReady, league]);
   const [sort, setSort] = useState<"base" | "change">("base");
   const rows = useMemo(() => columns[0].ranking.map(base => {
     const values = columns.map(c => c.ranking.find(r => r.horse.number === base.horse.number)?.rank ?? null);
@@ -15,7 +15,7 @@ export function PaceRankComparison({ horses, leaders, roleReady, onSelect }: { h
   const hidden = columns.map((_, i) => i).filter(i => !keep.includes(i));
   return <section aria-label="展開6パターンの順位比較" className="mt-5 rounded-xl border border-violet-300/30 p-3 sm:p-4">
     <h3 className="text-base font-bold text-violet-100">展開6パターンの順位比較</h3>
-    <p className="mt-2 text-xs leading-5 text-slate-300">1着適性の順位を起点にした参考候補順です。↑は基本より上昇、↓は下降。的中精度は未検証です。</p>
+    <p className="mt-2 text-xs leading-5 text-slate-300">基本の予想順（展開ビューのゴールと同じ）に、各展開が実際に起きた過去レースの脚質ごとの倍率を掛けた参考候補順です。↑は基本より上昇、↓は下降。</p>
     <div role="group" aria-label="展開比較の並び順" className="mt-3 flex flex-wrap gap-2">{([["base", "基本順位順"], ["change", "変化が大きい順"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)} className={`min-h-11 rounded-lg border px-3 text-xs ${sort === value ? "border-violet-300 bg-violet-300/15 text-violet-100" : "border-slate-600 text-slate-300"}`}>{label}</button>)}</div>
     {rows.length ? <div role="region" aria-label="展開順位の比較表・横スクロール" tabIndex={0} data-no-swipe style={{ overscrollBehaviorX: "contain", touchAction: "pan-x pan-y pinch-zoom" }} className="mt-3 max-h-[34rem] overflow-auto rounded-xl border border-slate-700">
       <table style={{ minWidth: 126 + 88 * keep.length }} className="w-full table-fixed text-center text-xs"><caption className="p-3 text-left text-slate-400">左に馬名を固定。見出しを押すとその展開で確認できます。</caption><colgroup><col style={{ width: 126 }} />{keep.map(i => <col key={columns[i].scenario.id} style={{ width: 88 }} />)}</colgroup>

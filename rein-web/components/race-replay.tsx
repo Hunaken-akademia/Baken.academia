@@ -216,7 +216,7 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
             </ol>
           </div>
           <div className="rounded-xl border border-slate-700 bg-black/10 p-3">
-            <p className="text-xs font-semibold text-slate-400">{scenario ? "ゴールの参考順（選んだ展開条件）" : "予想着順（1着適性順）"}</p>
+            <p className="text-xs font-semibold text-slate-400">{scenario ? "ゴールの参考順（選んだ展開条件）" : plan.finishBasis === "market" ? "予想着順（AI＋オッズ順）" : "予想着順（1着適性順）"}</p>
             {finished ? (
               <ol className="mt-2 space-y-1 text-sm">
                 {plan.finish.slice(0, 5).map((number, index) => (
@@ -238,9 +238,9 @@ export function RaceReplay({ horses, title, course, raceId, pace, league, picks,
         {plan.cornerSource === "scenario"
           ? `途中の並びは「${scenario?.label}」と選んだ逃げ馬を置いた例です。ゴールも脚質の相性を置いた参考候補順です。精度は未検証です。`
           : plan.cornerSource === "ai"
-          ? "序盤・各コーナーの並びはAI位置取り予測（β、平均誤差約3番手）"
+          ? `序盤・各コーナーの並びはAI位置取り予測（β、近走の通過順${plan.cornerMarket ? "と人気" : ""}から）`
           : "途中の並びは近走の脚質"}
-        {!scenario && "、ゴールの並びは1着適性順です。"}馬身差・進路・内外は表しません。コース形状と距離配分は概略です。
+        {!scenario && (plan.finishBasis === "market" ? "、ゴールの並びはAIとオッズを合わせた順です。" : "、ゴールの並びは1着適性順です（オッズが出ると、AIとオッズを合わせた順に替わります）。")}馬身差・進路・内外は表しません。コース形状と距離配分は概略です。
       </p>
     </section>
   );
