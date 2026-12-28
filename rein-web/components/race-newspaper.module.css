@@ -69,3 +69,12 @@
 .view { padding: .625rem; font-size: .9375rem; line-height: 1.8; }
 .course { padding: .55rem .625rem; line-height: 1.7; }
 .foot { border-top: 1px solid #16150f; padding: .55rem .625rem .9rem; font-size: .6875rem; color: #55503f; }
+/* 注意サイン（lib/caution-signs.ts） */
+.signs { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .15rem 0 0 .19rem; }
+.signs i { font-style: normal; font-size: .6875rem; font-weight: 700; line-height: 1.5; padding: 0 .45rem; border-radius: 999px; border: 1px solid #c4201f; background: #fbe1dd; color: #9c1716; white-space: nowrap; }
+.caution { background: #fffdf6; }
+.caution > div { display: grid; grid-template-columns: 1.75rem 1fr; column-gap: .5rem; align-items: start; padding: .45rem .625rem; border-bottom: 1px solid #ddd5c0; }
+.caution ul { list-style: none; font-size: .8125rem; line-height: 1.55; }
+.caution li b { display: inline-block; margin-right: .4rem; color: #9c1716; }
+.danger { background: #c4201f; color: #fff; padding: .4rem .625rem; font-size: .9375rem; font-weight: 700; }
+.danger b { margin-right: .6rem; font-weight: 900; }

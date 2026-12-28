@@ -38,6 +38,7 @@ import {
 } from "@/lib/analysis-cache";
 import { fetchSource } from "@/lib/source-fetch";
 import { pastPerformanceRows } from "@/lib/past-rows";
+import type { Rotation } from "@/lib/caution-signs";
 import { isForeignTrainedId, overseasUrl, parseOverseasRuns, type OverseasRecord } from "@/lib/overseas-runs";
 import { ageTypeFromText } from "@/lib/odds-trends";
 import { captureOddsTrends } from "@/lib/odds-trends-server";
@@ -822,6 +823,7 @@ async function analyze(request: NextRequest) {
           second_reasons?: Array<{ feature: string; contribution: number }>;
           third_reasons?: Array<{ feature: string; contribution: number }>;
           market_difference_score?: number | null;
+          rotation?: Rotation | null;
         }>;
         error?: string;
       };
@@ -903,6 +905,7 @@ async function analyze(request: NextRequest) {
           third: role.third_reasons || [],
         };
         (horse as any).marketDifferenceScore = role.market_difference_score ?? null;
+        (horse as any).rotation = role.rotation ?? null;
         horse.marketFirstProbability = scored.market_difference_ready
           ? role.market_first_probability ?? null
           : null;

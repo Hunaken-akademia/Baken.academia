@@ -48,16 +48,24 @@ export function RaceNewspaper({ input, start, startsAt, updated, scratched, onHo
 
     <Bar title="出走表" note={paper.recentNote} />
     <div className={s.th} aria-hidden="true"><span>印</span><span>番</span><span>馬名・騎手・短評</span><span>単勝</span><span>予想 1着/3着内</span></div>
-    {paper.rows.map(({ horse, mark, comment, win, top3, recent }) => <button type="button" key={horse.number} onClick={() => onHorse(horse)} data-horse={horse.number} className={`${s.row} ${mark ? s.on : ""}`}>
+    {paper.rows.map(({ horse, mark, comment, win, top3, recent, signs }) => <button type="button" key={horse.number} onClick={() => onHorse(horse)} data-horse={horse.number} className={`${s.row} ${mark ? s.on : ""}`}>
       <span className={`${s.mark} ${mark === "◎" ? s.red : ""}`}>{mark}</span><Num horse={horse} />
       <span className={s.name}><b>{horse.name}</b><span>{[horse.jockey?.replace(/\s+/g, ""), horse.style].filter(Boolean).join("　")}</span></span>
       <span className={s.odds}><b className={horse.odds !== null && horse.odds < 10 ? s.red : ""}>{horse.odds === null ? "—" : horse.odds.toFixed(1)}</b><span>{horse.popularity > 0 ? `${horse.popularity}番人気` : "当日"}</span></span>
       <span className={s.pct}>{win === null || top3 === null ? "—" : <><b><Percent value={win} /></b>/<Percent value={top3} /></>}</span>
       <em className={s.comment}>{comment}</em>
       <span className={s.recent} aria-label={paper.recentLabel}>{recent.map((r, i) => <i key={i} data-rank={r.rank !== null && r.rank <= 3 ? r.rank : 0}>{r.rank ?? "－"}</i>)}</span>
+      {signs.length > 0 && <span className={s.signs} aria-label="注意サイン">{signs.map(x => <i key={x.key}>{x.label}</i>)}</span>}
     </button>)}
     {!!scratched?.length && <p className={s.note}>取消・除外：{scratched.map(x => `${x.number} ${x.name}`).join("、")}</p>}
     <p className={s.note}>馬を押すと詳しいデータが開きます。▲は1着適性で◎○☆の次の馬{free ? "" : "、△は馬連の本線に入っている馬"}です。</p>
+
+    {paper.caution && <><Bar title="注意サイン" note="オッズの見込みより3着内に来にくい条件" />
+      <div className={s.caution} data-testid="caution-signs">
+        {paper.caution.danger.length > 0 && <p className={s.danger}><b>危険人気馬</b>{paper.caution.danger.map(h => `${h.number} ${h.name}（${h.popularity}番人気）`).join("・")}</p>}
+        {paper.caution.horses.map(({ horse, signs }) => <div key={horse.number}><Num horse={horse} /><ul>{signs.map(x => <li key={x.key}><b>{x.label}</b>{x.detail}</li>)}</ul></div>)}
+        <p className={s.note}>{paper.caution.note}</p>
+      </div></>}
 
     {paper.lanes.length > 0 && <><Bar title="展開の想定" note={nar ? "左が前。地方は参考" : "左が前"} />
       <div className={s.lanes} style={{ gridTemplateColumns: `repeat(${paper.lanes.length}, minmax(0, 1fr))` }}>{paper.lanes.map(l => <div key={l.style}><b>{l.style}</b><div>{l.horses.map(h => <Num key={h.number} horse={h} round strong={h.number === main?.number} />)}</div></div>)}</div></>}
