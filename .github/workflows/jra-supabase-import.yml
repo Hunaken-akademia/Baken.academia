@@ -78,3 +78,31 @@ jobs:
           END_DATE: ${{ inputs.end_date }}
           PYTHONPATH: src:scripts
         run: python -u scripts/import_jra_recent_to_supabase.py ${START_DATE:+--start-date "$START_DATE"} ${END_DATE:+--end-date "$END_DATE"}
+
+  gaps:
+    # One-off repair, asked by commit message: re-read only the saved result pages that lack a rider
+    # name (riders without a profile link) or whose payouts were never imported. About 45 minutes.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[jra-gaps]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SUPABASE_BROKER_URL: "https://dcewdzagnomcnvteokwj.supabase.co/functions/v1/github-jra-archive"
+      ARCHIVE_OBJECT_PATH: "jra/2019-01-01_2026-09-18/jra-backfill-result.tar.gz"
+      ARCHIVE_OUTPUT: ".dataset/jra-backfill-result.tar.gz"
+      PYTHONPATH: src:scripts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download saved JRA history
+        run: |
+          mkdir -p .dataset
+          bash scripts/download_supabase_archive.sh
+          tar --no-same-owner -xzf .dataset/jra-backfill-result.tar.gz
+      - name: Re-read incomplete pages since 2021-08-14
+        run: python -u scripts/import_jra_recent_to_supabase.py --gaps-from data/raw/jra/races-2019-2026.parquet
+      - name: Re-read the days after the saved history, for the same riders
+        run: python -u scripts/import_jra_recent_to_supabase.py --start-date 2026-09-14

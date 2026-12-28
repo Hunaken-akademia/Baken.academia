@@ -33,12 +33,12 @@ export function JockeyReturns({initialQuery=''}:{initialQuery?:string}){
  return <main className="mx-auto min-h-screen max-w-5xl px-4 py-6 text-slate-100">
   <a href="/jra" className="text-sm text-cyan-200 underline">← 中央のレース画面へ</a>
   <h1 className="mt-3 text-2xl font-bold">騎手の人気別 単勝・複勝回収率（中央）</h1>
-  <p className="mt-2 text-sm leading-6 text-slate-300">中央の騎手全員について、1〜18番人気ごとに「その人気で乗ったとき、単勝・複勝を100円ずつ買い続けたら何円戻ったか」を出しています。</p>
+  <p className="mt-2 text-sm leading-6 text-slate-300">中央で騎乗した騎手全員（短期免許・地方所属を含む）について、1〜18番人気ごとに「その人気で乗ったとき、単勝・複勝を100円ずつ買い続けたら何円戻ったか」を出しています。</p>
   <div className="mt-4 flex flex-wrap items-center gap-2">
    <div role="group" aria-label="集計期間" className="flex gap-1">{([['all','約5年'],['3y','直近3年']] as const).map(([k,l])=><button key={k} type="button" aria-pressed={period===k} onClick={()=>setPeriod(k)} className={button(period===k)}>{l}</button>)}</div>
    <div role="group" aria-label="見方" className="flex gap-1">{([['popularity','人気で見る（全騎手）'],['jockey','騎手で見る']] as const).map(([k,l])=><button key={k} type="button" aria-pressed={view===k} onClick={()=>setView(k)} className={button(view===k)}>{l}</button>)}</div>
   </div>
-  <p className="mt-2 text-xs leading-5 text-slate-400">{info?`期間：${info.dateFrom}〜${info.dateTo}。`:''}人気は確定人気、払戻は JRA の確定払戻（9/14以降で確定人気の取り込み前の日は、発走数分前の人気）。全騎手・全馬の平均は単勝・複勝とも約70%。騎乗数が少ないと少しの的中で大きく動くので、30騎乗未満は参考にとどめてください。過去の結果で、これからも続くとは限りません。</p>
+  <p className="mt-2 text-xs leading-5 text-slate-400">{info?`期間：${info.dateFrom}〜${info.dateTo}。`:''}人気は確定人気、払戻は JRA の確定払戻。その日の結果は夜に取り込み、翌日に反映します。障害レースは除きます。全騎手・全馬の平均は単勝・複勝とも約70%。騎乗数が少ないと少しの的中で大きく動くので、30騎乗未満は参考にとどめてください。過去の結果で、これからも続くとは限りません。</p>
   {error?<p role="status" className="mt-6 text-sm text-amber-200">回収率を読み込めませんでした。<button type="button" onClick={()=>setRetry(v=>v+1)} className="ml-2 min-h-10 underline">再読み込み</button></p>:!data?<p role="status" className="mt-6 text-sm text-slate-400">読み込み中…</p>:view==='popularity'?<section className="mt-5">
    <div className="flex flex-wrap gap-2">
     <label className="flex items-center gap-2 text-sm">人気<select aria-label="人気" value={popularity} onChange={e=>setPopularity(Number(e.target.value))} className="min-h-11 rounded-lg border border-slate-600 bg-panel-2 px-2">{POPULARITIES.map(p=><option key={p} value={p}>{p}番人気</option>)}</select></label>

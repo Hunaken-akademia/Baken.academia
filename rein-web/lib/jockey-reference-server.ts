@@ -4,7 +4,7 @@ import path from 'node:path';
 import {NextRequest,NextResponse} from 'next/server';
 import {getCache} from '@vercel/functions';
 import {readPopularityStats,toRow} from './jockey-popularity-server';
-import {matchJockey,matchJockeyId,type JockeyReference,type PopularityPeriod,type PopularityRow,type PopularityStats} from './jockey-reference';
+import {matchJockey,popularityJockeyIds,type JockeyReference,type PopularityPeriod,type PopularityRow,type PopularityStats} from './jockey-reference';
 const profiles=new Map<string,Promise<JockeyReference>>();
 function load(league:'jra'|'nar'){
  let value=profiles.get(league);if(!value){value=readFile(path.join(process.cwd(),'data',`${league}-jockey-reference.json.gz.b64`),'utf8').then(raw=>JSON.parse(gunzipSync(Buffer.from(raw.trim(),'base64'),{maxOutputLength:30_000_000}).toString('utf8')) as JockeyReference);profiles.set(league,value);value.catch(()=>profiles.delete(league));}return value;
@@ -16,16 +16,16 @@ const popularityCache=getCache({namespace:'rein-jockey-popularity-v1'});
 async function popularityRows(ids:string[]):Promise<StatRow[]>{
  const key=[...ids].sort().join(',');
  const saved=await popularityCache.get(key).catch(()=>null) as StatRow[]|null;if(saved)return saved;
- const rows=await readPopularityStats(`&jockey_id=in.(${ids.join(',')})`);await popularityCache.set(key,rows,{ttl:3*3600}).catch(()=>{});return rows;
+ const rows=await readPopularityStats(`&jockey_id=in.(${encodeURIComponent(ids.map(id=>`"${id}"`).join(','))})`);await popularityCache.set(key,rows,{ttl:3*3600}).catch(()=>{});return rows;
 }
-export function popularityStats(rows:StatRow[],numberToId:Record<string,string|null>):PopularityStats{
+export function popularityStats(rows:StatRow[],numberToId:Record<string,string[]>):PopularityStats{
  const periods:PopularityStats['periods']={all:null,'3y':null},byId=new Map<string,Partial<Record<PopularityPeriod,PopularityRow[]>>>();
  for(const r of rows){
   periods[r.period]??={dateFrom:r.date_from,dateTo:r.date_to};
   const entry=byId.get(r.jockey_id)??{};(entry[r.period]??=[]).push(toRow(r));byId.set(r.jockey_id,entry);
  }
  for(const entry of byId.values())for(const list of Object.values(entry))list?.sort((a,b)=>a[0]-b[0]);
- return {periods,byNumber:Object.fromEntries(Object.entries(numberToId).map(([number,id])=>[number,id?byId.get(id)??{}:{}]))};
+ return {periods,byNumber:Object.fromEntries(Object.entries(numberToId).map(([number,keys])=>[number,byId.get(keys.find(key=>byId.has(key))??'')??{}]))};
 }
 
 export async function jockeyReferenceRequest(request:NextRequest,league:'jra'|'nar'){
@@ -38,8 +38,8 @@ export async function jockeyReferenceRequest(request:NextRequest,league:'jra'|'n
   let popularity:PopularityStats|null=null;
   if(league==='jra'){
    // 回収率が取れなくても騎手の条件別成績はそのまま返す
-   const numberToId=Object.fromEntries(riders.map(r=>[String(r.number),matchJockeyId(reference,r.id,r.name)])) as Record<string,string|null>;
-   const ids=[...new Set(Object.values(numberToId).filter((id):id is string=>!!id&&/^\d{1,12}$/.test(id)))];
+   const numberToId=Object.fromEntries(riders.map(r=>[String(r.number),popularityJockeyIds(reference,r.id,r.name)])) as Record<string,string[]>;
+   const ids=[...new Set(Object.values(numberToId).flat())];
    if(ids.length)popularity=await popularityRows(ids).then(rows=>popularityStats(rows,numberToId)).catch(()=>null);
   }
   return NextResponse.json({meta:reference.meta,profiles:Object.fromEntries(riders.map(r=>[String(r.number),matchJockey(reference,r.id,r.name)])),popularity},{headers});

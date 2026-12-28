@@ -181,6 +181,8 @@ def parse_results_page(payload: bytes, source_cname: str) -> list[dict[str, obje
             weight_text = _text(_first(runner, "./td[contains(@class,'h_weight')]"))
             body_match = re.search(r"(\d+)\s*\(([+-]?\d+)\)", weight_text)
             jockey_link = _first(runner, "./td[contains(@class,'jockey')]/a")
+            # Short-term licence and NAR riders have no profile link: read the cell text.
+            jockey_cell = _first(runner, "./td[contains(@class,'jockey')]")
             trainer_link = _first(runner, "./td[contains(@class,'trainer')]/a")
             gate_img = _first(runner, "./td[contains(@class,'waku')]//img")
             # JRA's public result pages mark blinkers with an image whose alt/title
@@ -231,7 +233,7 @@ def parse_results_page(payload: bytes, source_cname: str) -> list[dict[str, obje
                     "age": _int(age_text),
                     "weight_carried": _float(_text(_first(runner, "./td[contains(@class,'weight')]"))),
                     "jockey_id": _id_from_value(jockey_link.get("onclick") if jockey_link is not None else None, "pw04kmk00"),
-                    "jockey_name": _text(jockey_link) or None,
+                    "jockey_name": _text(jockey_link) or _text(jockey_cell).lstrip("▲△☆◇★ ") or None,
                     "finish_time": _text(_first(runner, "./td[contains(@class,'time')]")) or None,
                     "margin": _text(_first(runner, "./td[contains(@class,'margin')]")) or None,
                     "corner_positions": json.dumps(corners, ensure_ascii=False),

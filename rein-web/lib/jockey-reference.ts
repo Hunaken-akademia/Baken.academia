@@ -29,6 +29,12 @@ export function matchJockeyId(reference:JockeyReference,id?:string,name?:string)
  const direct=id?.replace(/^0+/,'');if(direct&&reference.jockeys[direct]===profile)return direct;
  return Object.entries(reference.jockeys).find(([,p])=>p===profile)?.[0]??null;
 }
+// 回収率の集計表で探すキー（先のものを優先）。短期免許・地方所属の騎手は、出馬表にIDがあっても
+// JRAの結果ページにIDが無く 'n:名前' でまとめてあるので、IDと名前の両方で探す。
+export function popularityJockeyIds(reference:JockeyReference,id?:string,name?:string):string[]{
+ const known=matchJockeyId(reference,id,name)??id?.replace(/^0+/,''),clean=(name??'').replace(/[\s"\\]+/g,'');
+ return [known,clean?`n:${clean}`:''].filter((key):key is string=>!!key);
+}
 export function matchJockey(reference:JockeyReference,id?:string,name?:string){
  if(id){const profile=reference.jockeys[id.replace(/^0+/,'')];if(profile)return profile;}
  const clean=(s:string)=>s.replace(/\s+/g,'');const matches=Object.values(reference.jockeys).filter(p=>name&&clean(p.name)===clean(name));return matches.length===1?matches[0]:null;

@@ -45,6 +45,11 @@ class JraBackfillTest(unittest.TestCase):
         self.assertEqual(rows[0]["horse_weight_change"], 2)
         self.assertEqual(rows[0]["race_last_3f"], 36.0)
         self.assertTrue(rows[0]["blinkers"])
+        link = b"<a onclick=\"doAction('/JRADB/accessK.html','pw04kmk001069/9C')\">"
+        guest_page = page.replace(link + "騎手".encode("cp932") + b"</a>", "◇C.デムーロ".encode("cp932"))
+        self.assertNotEqual(guest_page, page)
+        guest = parse_results_page(guest_page, "no-profile-link")
+        self.assertEqual((guest[0]["jockey_id"], guest[0]["jockey_name"]), (None, "C.デムーロ"))
         same_day_rows = parse_results_page(page.replace(b"pw01dud10", b"pw01dud00"), "same-day")
         self.assertEqual(same_day_rows[0]["horse_id"], "2021109096")
 
