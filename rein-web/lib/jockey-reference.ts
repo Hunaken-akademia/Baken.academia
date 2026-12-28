@@ -1,7 +1,11 @@
 export type JockeyCounts = [number, number, number, number]; // starts, wins, top2, top3
 export type JockeyProfile = { name: string; groups: Record<string, Record<string, JockeyCounts>> };
 export type JockeyReference = { meta: {league: string; dateFrom:string; dateTo:string; starts:number; races:number; jockeys:number; definition:string}; jockeys:Record<string,JockeyProfile> };
-export type JockeyResponse = {meta:JockeyReference['meta'];profiles:Record<string,JockeyProfile|null>};
+// 人気別の成績：[人気, 騎乗数, 1着, 2着内, 3着内, 単勝払戻合計, 複勝払戻合計]（払戻は100円あたりの円）
+export type PopularityRow = [number, number, number, number, number, number, number];
+export type PopularityPeriod = 'all' | '3y';
+export type PopularityStats = {periods:Record<PopularityPeriod,{dateFrom:string;dateTo:string}|null>;byNumber:Record<string,Partial<Record<PopularityPeriod,PopularityRow[]>>>};
+export type JockeyResponse = {meta:JockeyReference['meta'];profiles:Record<string,JockeyProfile|null>;popularity?:PopularityStats|null};
 export const JOCKEY_GROUPS = [
  ['venue','競馬場'],['surface','芝・ダート'],['distance','距離'],['turn','右・左回り'],['gate','枠'],['venueSurface','競馬場 × 芝ダート'],['venueDistance','競馬場 × 芝ダート × 距離'],
 ] as const;
@@ -18,6 +22,13 @@ export function jockeyContext(title:string,course:string,gate?:number){
  return {venue,surface,distance,turn,gate:gateBand,venueSurface:venue&&surface?`${venue}|${surface}`:'',venueDistance:venue&&surface&&distance?`${venue}|${surface}|${distance}`:''} as Record<string,string>;
 }
 export function conditionLabel(group:string,key:string){return key.split('|').map(part=>group==='distance'||group==='venueDistance'?/^\d+$/.test(part)?`${part}m`:part:part).join('・');}
+export function returnRate(row:PopularityRow|undefined,kind:'win'|'place'){return row?.[1]?row[kind==='win'?5:6]/row[1]/100:null;}
+export function popularityRow(rows:PopularityRow[]|undefined,popularity?:number){return popularity?rows?.find(r=>r[0]===popularity):undefined;}
+export function matchJockeyId(reference:JockeyReference,id?:string,name?:string){
+ const profile=matchJockey(reference,id,name);if(!profile)return null;
+ const direct=id?.replace(/^0+/,'');if(direct&&reference.jockeys[direct]===profile)return direct;
+ return Object.entries(reference.jockeys).find(([,p])=>p===profile)?.[0]??null;
+}
 export function matchJockey(reference:JockeyReference,id?:string,name?:string){
  if(id){const profile=reference.jockeys[id.replace(/^0+/,'')];if(profile)return profile;}
  const clean=(s:string)=>s.replace(/\s+/g,'');const matches=Object.values(reference.jockeys).filter(p=>name&&clean(p.name)===clean(name));return matches.length===1?matches[0]:null;
