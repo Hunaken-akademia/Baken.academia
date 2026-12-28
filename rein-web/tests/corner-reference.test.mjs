@@ -6,7 +6,7 @@ import ts from 'typescript';
 const model = JSON.parse(readFileSync(new URL('../lib/corner-reference-model.json', import.meta.url), 'utf8'));
 const source = readFileSync(new URL('../lib/corner-reference.ts', import.meta.url), 'utf8').replace('import model from "./corner-reference-model.json";', `const model = ${JSON.stringify(model)};`);
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { parseSequence, extractMapPositions, stagePosition, cornerFeatures, predictCorner, courseStages, mapSlot } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const { parseSequence, extractMapPositions, stagePosition, cornerFeatures, predictCorner, courseStages, mapSlot, pastRunContext, marketReady } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 
 test('passing parser reads the dedicated cells and rejects unrelated dates, invalid ranks and malformed sequences', () => {
   assert.deepEqual(extractMapPositions('<div>09-12</div><p class="hr-denma__passing">2-3-4-5</p><p class="hr-denma__passing">--</p><p class="hr-denma__passing">1-19</p>'), ['2-3-4-5']);
@@ -22,13 +22,27 @@ test('two-corner sequences never become 1st or 2nd corner history', () => {
 });
 test('runtime features and prediction match the Python training golden example', () => {
   const history=[[2,3,4,5],[1,2,2,3],[4,5],[3,4,3]];
-  const expected=[.3125,.25892857142857145,.0625,.8,.15625,.25,.09375,.8888888888888888,.9,0,.75];
-  const actual=cornerFeatures(history,4,16,1800,false,6);
-  actual.forEach((value,i) => assert.ok(Math.abs(value-expected[i])<1e-12));
-  const horse={number:1,name:'test',gate:6,style:'先行',mapPositions:history.map((r)=>r.join('-'))};
-  assert.ok(Math.abs(predictCorner(horse,4,16,'芝右1800m').position-6.190914203638902)<1e-10);
+  const base=[.3125,.25892857142857145,.0625,.8,.15625,.25,.75,.8888888888888888];
+  const ext=[...base,.28380102040816324,.2];
+  cornerFeatures(history,4,16,6).forEach((value,i) => assert.ok(Math.abs(value-base[i])<1e-12));
+  cornerFeatures(history,4,16,6,{fields:[14,16,undefined,12],lastDistance:1600,distance:1800}).forEach((value,i) => assert.ok(Math.abs(value-ext[i])<1e-12));
+  const passing=history.map((r)=>r.join('-'));
+  const facts=[{passing:passing[0],field:14,distance:1600},{passing:passing[1],field:16},{passing:passing[2]},{passing:passing[3],field:12}];
+  const horse={number:1,name:'test',gate:6,style:'先行',mapPositions:passing,pastRuns:facts,popularity:3};
+  // Values from scripts/train_corner_reference.py features()+extended_features() with the shipped JSON.
+  assert.ok(Math.abs(predictCorner(horse,4,16,'芝右1800m').position-5.6549833758946155)<1e-9);
+  assert.ok(Math.abs(predictCorner(horse,4,16,'芝右1800m',{market:true}).position-4.663240500470324)<1e-9);
+  assert.ok(Math.abs(predictCorner(horse,4,16,'ダート右1800m',{league:'nar'}).position-7.272374538095239)<1e-9);
+  assert.ok(Math.abs(predictCorner(horse,4,16,'ダート右1800m',{league:'nar',market:true}).position-5.026290188537617)<1e-9);
   assert.equal(predictCorner({...horse,mapPositions:[]},4,16,'芝右1800m'),null);
   assert.equal(predictCorner(horse,4,16,'障害3000m'),null);
+  assert.equal(predictCorner(horse,2,16,'ダート右1800m',{league:'nar'}),null);
+});
+test('past-run cells that do not line up with the passing list are ignored', () => {
+  const horse={number:1,name:'x',gate:3,style:'',mapPositions:['3-3-2-1','5-5'],pastRuns:[{passing:'5-5',field:10,distance:1400}]};
+  assert.deepEqual(pastRunContext(horse),{fields:[],lastDistance:undefined});
+  assert.equal(marketReady([{popularity:1},{popularity:2}]),true);
+  assert.equal(marketReady([{popularity:1},{popularity:null}]),false);
 });
 test('actual course stage metadata hides nonexistent corners and unknown courses', () => {
   assert.deepEqual(courseStages('中山 11R','芝右外1200m'),[3,4]);

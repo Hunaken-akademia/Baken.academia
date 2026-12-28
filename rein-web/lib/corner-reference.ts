@@ -1,8 +1,11 @@
 import model from "./corner-reference-model.json";
 
+// One Yahoo past-run cell (中央): its passing order plus that race's field size and distance.
+export type PastRunFact = { passing: string; field?: number; distance?: number };
 export type MapHorse = {
   number: number; name: string; gate?: number; style: string;
   earlyPosition?: number | null; mapPositions?: string[]; recentPositions?: string[];
+  pastRuns?: PastRunFact[];
   firstSuitability?: number;
 };
 export type CornerEstimate = { position: number; samples: number; low: number; high: number };
@@ -30,29 +33,74 @@ export function horseSequences(horse: MapHorse): number[][] {
   return (horse.mapPositions ?? horse.recentPositions ?? []).map(parseSequence).filter((v) => v.length).slice(0, 5);
 }
 
-export function cornerFeatures(history: number[][], stage: number, field: number, distance: number, dirt: boolean, gate: number): number[] | null {
-  const values = history.slice(0, 5).flatMap((seq, i) => {
+// Features of one horse for one stage (0 = first passing point, 1-4 = the last four
+// corners). Same definitions as scripts/train_corner_reference.py; positions are divided
+// by today's field size. 中央 adds two features from the past-run cells (extended): each
+// run's position divided by that run's own field size, and the distance change since the
+// last run in km (unknown field -> today's field, unknown distance -> 0, as in training).
+// Returns null without a usable passing history.
+export function cornerFeatures(
+  history: number[][], stage: number, field: number, gate: number,
+  extended?: { fields: Array<number | undefined>; lastDistance?: number; distance: number },
+): number[] | null {
+  const runs = history.slice(0, 5);
+  const values = runs.flatMap((seq, i) => {
     const v = stagePosition(seq, stage);
-    return v === null ? [] : [{ v, w: 5-i }];
+    return v === null ? [] : [{ v, w: 5 - i, f: extended?.fields[i] || field }];
   });
-  if (!values.length || !history.length) return null;
-  const average = values.reduce((s, v) => s + v.v * v.w, 0) / values.reduce((s, v) => s + v.w, 0);
+  if (!values.length) return null;
+  const weights = values.reduce((s, v) => s + v.w, 0);
+  const weighted = values.reduce((s, v) => s + v.v * v.w, 0) / weights;
   const mean = values.reduce((s, v) => s + v.v, 0) / values.length;
-  const spread = Math.sqrt(values.reduce((s, v) => s + (v.v-mean)**2, 0) / values.length);
-  const early = history.reduce((s,v) => s + v[0], 0) / history.length;
-  const late = history.reduce((s,v) => s + v[v.length-1], 0) / history.length;
-  return [values[0].v/field, average/field, spread/field, values.length/5, early/field, late/field, (late-early)/field, field/18, distance/2000, Number(dirt), gate/8];
+  const spread = Math.sqrt(values.reduce((s, v) => s + (v.v - mean) ** 2, 0) / values.length);
+  const early = runs.reduce((s, v) => s + v[0], 0) / runs.length;
+  const late = runs.reduce((s, v) => s + v[v.length - 1], 0) / runs.length;
+  const base = [values[0].v / field, weighted / field, spread / field, runs.length / 5, early / field, late / field, gate / 8, field / 18];
+  if (!extended) return base;
+  const relative = values.reduce((s, v) => s + (v.v / v.f) * v.w, 0) / weights;
+  const change = extended.lastDistance && extended.distance ? (extended.distance - extended.lastDistance) / 1000 : 0;
+  return [...base, relative, change];
 }
 
-export function predictCorner(horse: MapHorse, stage: number, field: number, course: string): CornerEstimate | null {
-  const fitted = model.models[String(stage) as keyof typeof model.models];
+// Field sizes and the last distance for the runs horseSequences() returns, when the
+// past-run cells line up with them (they do not for merged 地方 runs).
+export function pastRunContext(horse: MapHorse) {
+  const sequences = (horse.mapPositions ?? horse.recentPositions ?? []).filter((s) => parseSequence(s).length).slice(0, 5);
+  const facts = (horse.pastRuns ?? []).filter((r) => parseSequence(r.passing).length).slice(0, 5);
+  if (!facts.length || facts.length !== sequences.length || facts.some((r, i) => r.passing !== sequences[i])) return { fields: [], lastDistance: undefined };
+  return { fields: facts.map((r) => r.field), lastDistance: facts[0]?.distance };
+}
+
+type Fitted = { intercept: number; coef: number[]; checkError: number };
+type StageModel = { base: Fitted; market?: Fitted };
+const LEAGUES = model.leagues as Record<"jra" | "nar", Record<string, StageModel>>;
+
+// Whether every runner has a usable popularity, so the market variant can be used for the
+// whole race (mixing variants inside one race would distort the order).
+export function marketReady(horses: Array<{ popularity?: number | null }>) {
+  return horses.length > 1 && horses.every((h) => typeof h.popularity === "number" && Number.isFinite(h.popularity) && h.popularity >= 1);
+}
+
+export function predictCorner(
+  horse: MapHorse & { popularity?: number | null },
+  stage: number,
+  field: number,
+  course: string,
+  options: { league?: "jra" | "nar"; market?: boolean } = {},
+): CornerEstimate | null {
+  const stageModel = LEAGUES[options.league ?? "jra"]?.[String(stage)];
+  if (!stageModel || field < 2 || field > 18 || /障害|直線|ばんえい/.test(course) || !horse.gate || horse.gate < 1 || horse.gate > 8) return null;
+  const league = options.league ?? "jra";
   const distance = Number(course.match(/(\d{3,4})m/)?.[1] ?? 0);
-  if (!fitted?.referenceApproved || field < 2 || field > 18 || !distance || /障害|直線/.test(course) || !horse.gate || horse.gate < 1 || horse.gate > 8) return null;
-  const f = cornerFeatures(horseSequences(horse), stage, field, distance, course.startsWith("ダート"), horse.gate);
+  const f = cornerFeatures(horseSequences(horse), stage, field, horse.gate,
+    league === "jra" ? { ...pastRunContext(horse), distance } : undefined);
   if (!f) return null;
-  const position = Math.max(1, Math.min(field, field * (fitted.intercept + f.reduce((s,v,i) => s + v*fitted.coef[i], 0))));
+  const useMarket = !!options.market && !!stageModel.market && typeof horse.popularity === "number" && horse.popularity >= 1;
+  const fitted = useMarket ? stageModel.market! : stageModel.base;
+  const x = useMarket ? [...f, Math.log(horse.popularity!)] : f;
+  const position = Math.max(1, Math.min(field, field * (fitted.intercept + x.reduce((s, v, i) => s + v * fitted.coef[i], 0))));
   const error = fitted.checkError;
-  return { position, samples: Math.round(f[3]*5), low: Math.max(1, Math.floor(position-error)), high: Math.min(field, Math.ceil(position+error)) };
+  return { position, samples: horseSequences(horse).length, low: Math.max(1, Math.floor(position - error)), high: Math.min(field, Math.ceil(position + error)) };
 }
 
 export function courseStages(title: string, course: string): number[] | null {
@@ -76,4 +124,4 @@ export function mapSlot(index: number, count: number, curved: boolean) {
 }
 
 export const CORNER_MODEL_VERSION = model.version;
-export const CORNER_AUDIT_MAE = model.models["4"].auditMae;
+export const CORNER_AUDIT_MAE = model.audit.jra["4"].mae;

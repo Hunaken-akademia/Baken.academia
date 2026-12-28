@@ -50,6 +50,8 @@ export type Horse = {
   earlyPosition?: number | null;
   recentPositions?: string[];
   mapPositions?: string[];
+  // 中央: field size and distance of each past run (same order as mapPositions).
+  pastRuns?: Array<{ passing: string; field?: number; distance?: number }>;
   paceAdjustment?: number;
   marketScore?: number;
   reinScore?: number;

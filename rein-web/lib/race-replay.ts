@@ -1,14 +1,17 @@
 // 展開ビュー: an animated, illustrative race preview built only from REIN outputs.
 // Positions at the start/corners come from the validated corner-position model
 // (lib/corner-reference.ts) or, where it does not apply, from recent running style.
-// Baseline finish is the 1着適性 ranking; scenario finish is an explicitly
-// labelled heuristic candidate order. Gaps between
+// Baseline finish is the AI＋オッズ order when odds are in (the 1着適性 ranking
+// otherwise); scenario finish is an explicitly labelled heuristic candidate order. Gaps between
 // checkpoints, lanes and spacing are presentation only: no 馬身差 or path is claimed.
 
-import { courseStages, predictCorner, type MapHorse } from "./corner-reference";
-import { roleOrder } from "./marks";
+import { courseStages, marketReady, predictCorner, type MapHorse } from "./corner-reference";
+import { replayFinishOrder, roleOrder, type FinishBasis } from "./marks";
 
-export type ReplayHorse = MapHorse & { firstProbability?: number; popularity: number };
+export type ReplayHorse = MapHorse & {
+  firstProbability?: number; popularity: number; odds?: number | null; reinMarketFirstProbability?: number | null;
+};
+
 
 export type CheckpointSource = "start" | "ai" | "style" | "first-ranking" | "scenario";
 
@@ -39,7 +42,10 @@ export type ReplayPlan = {
   spacing: number[];
   commentary: Array<{ checkpoint: number; label: string; text: string }>;
   finish: number[];
+  finishBasis: FinishBasis | "scenario";
   cornerSource: "ai" | "style" | "scenario";
+  // Corner model used the market (人気) variant.
+  cornerMarket: boolean;
 };
 
 export type ReplayUnavailable = { unavailable: string };
@@ -144,19 +150,23 @@ export function buildReplay(input: {
   if (/ばんえい/.test(course)) return { unavailable: "ばんえいは展開ビューの対象外です" };
   if (horses.length < 2) return { unavailable: "出走馬が少ないため展開ビューを表示できません" };
   if (!input.roleReady) return { unavailable: "1着適性の評価が保留中のため、ゴールの並びを出せません。評価の取得後に表示します" };
-  const finishOrder = roleOrder(horses, "first");
-  if (finishOrder.length !== horses.length) return { unavailable: "1着適性が全頭そろっていないため展開ビューを表示できません" };
-  const finish = input.scenario?.finish ?? finishOrder.map(h=>h.number);
+  if (roleOrder(horses, "first").length !== horses.length) return { unavailable: "1着適性が全頭そろっていないため展開ビューを表示できません" };
+  const finishPlan = replayFinishOrder(horses, input.league);
+  const finish = input.scenario?.finish ?? finishPlan.order.map(h=>h.number);
   if(finish.length!==horses.length || new Set(finish).size!==horses.length || finish.some(n=>!horses.some(h=>h.number===n)))return {unavailable:"条件別の候補順が全頭そろっていません"};
   const geometry = replayGeometry(title, course);
   if ("unavailable" in geometry) return geometry;
 
   const year = raceId.length === 10 ? 2000 + Number(raceId.slice(0, 2)) : Number(raceId.slice(0, 4));
-  const stages = input.league === "nar" ? null : courseStages(title, course);
-  const aiEligible = year >= 2025 && !!stages?.length;
+  const nar = input.league === "nar";
+  // 地方: the race card gives the last two corners (3角・4角) for every course.
+  const stages = nar ? [3, 4] : courseStages(title, course);
+  const aiEligible = (nar || year >= 2025) && !!stages?.length;
   const field = horses.length;
+  const market = marketReady(horses);
+  const options = { league: nar ? "nar" as const : "jra" as const, market };
   const estimateAt = (stage: number) =>
-    new Map(horses.map((horse) => [horse.number, predictCorner(horse, stage, field, course)?.position ?? null] as const));
+    new Map(horses.map((horse) => [horse.number, predictCorner(horse, stage, field, course, options)?.position ?? null] as const));
 
   const scenarioOrder = (stage: number) => fillOrder(horses, new Map(horses.map(h => [h.number, input.scenario?.positions[h.number]?.[stage] ?? null])));
   const checkpoints: ReplayCheckpoint[] = [];
@@ -202,7 +212,9 @@ export function buildReplay(input: {
     spacing,
     commentary: commentary(horses, checkpoints, pace, geometry),
     finish,
+    finishBasis: input.scenario?.finish ? "scenario" : finishPlan.basis,
     cornerSource: input.scenario ? "scenario" : aiEligible ? "ai" : "style",
+    cornerMarket: !input.scenario && aiEligible && market,
   };
 }
 
@@ -225,7 +237,7 @@ function commentary(
     const [lead, next] = firstRacing.order.map((item) => item.number);
     lines.push({
       checkpoint: 0, label: "スタート",
-      text: `${horses.length}頭がスタート。${name(lead)}${next ? `と${name(next)}` : ""}が前へ。${finish.source === "scenario" ? "この条件の候補先頭" : "1着適性1位"}の${name(winner)}は${rankOf(firstRacing, winner)}番手あたりから運ぶ想定です。`,
+      text: `${horses.length}頭がスタート。${name(lead)}${next ? `と${name(next)}` : ""}が前へ。${finish.source === "scenario" ? "この条件の候補先頭" : "予想1位"}の${name(winner)}は${rankOf(firstRacing, winner)}番手あたりから運ぶ想定です。`,
     });
   }
   checkpoints.forEach((checkpoint, index) => {

@@ -37,7 +37,7 @@ import {
   snapshotTtlSeconds,
 } from "@/lib/analysis-cache";
 import { fetchSource } from "@/lib/source-fetch";
-import { pastPerformanceRows } from "@/lib/past-rows";
+import { pastPerformanceRows, pastRunFacts } from "@/lib/past-rows";
 import type { Rotation } from "@/lib/caution-signs";
 import { isForeignTrainedId, overseasUrl, parseOverseasRuns, type OverseasRecord } from "@/lib/overseas-runs";
 import { ageTypeFromText } from "@/lib/odds-trends";
@@ -659,6 +659,8 @@ async function analyze(request: NextRequest) {
         earlyPosition: styleProfile.earlyPosition,
         recentPositions: styleProfile.recentPositions,
         mapPositions: mergedPositions ?? extractMapPositions(pastRows[number - 1] ?? ""),
+        // Field size and distance of each past run, for the corner-position model (中央).
+        ...(mergedPositions ? {} : { pastRuns: pastRunFacts(pastRows[number - 1] ?? "") }),
         paceAdjustment: 0,
         horseId,
         jockeyId,

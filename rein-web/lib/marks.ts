@@ -29,6 +29,36 @@ export function roleOrder<T extends MarkHorse>(horses: T[], role: RoleKey): T[] 
     .sort((a, b) => (b[key] as number) - (a[key] as number));
 }
 
+// 展開ビューのゴール順（と展開条件の候補順の起点）。
+export type FinishBasis = "market" | "first";
+
+// Goal order. With odds for every runner it is the AI＋オッズ order: 中央 uses the same
+// AI＋オッズ probability as the 本命 (reinMarketFirstProbability), 地方 ln(1/odds)+0.2·ln(1着適性).
+// On prestart snapshots (2026-09〜12) this picked the winner in 33% (中央) / 43% (地方) of
+// races against 25% / 34% for the 1着適性 order alone (docs/validation/replay-accuracy-20261228.md).
+// Without odds (the day-before preview) it stays the 1着適性 ranking.
+// Log-probability-like score per horse for the goal order. null when 1着適性 is missing.
+export function replayFinishScores<T extends MarkHorse & { odds?: number | null }>(horses: T[], league?: "jra" | "nar"): { score: Map<number, number>; basis: FinishBasis } | null {
+  if (!horses.length || horses.some((h) => typeof h.firstProbability !== "number" || !Number.isFinite(h.firstProbability))) return null;
+  const odds = horses.every((h) => typeof h.odds === "number" && Number.isFinite(h.odds) && h.odds > 0);
+  const jraMarket = odds && league !== "nar" && horses.every((h) => typeof h.reinMarketFirstProbability === "number" && Number.isFinite(h.reinMarketFirstProbability) && h.reinMarketFirstProbability > 0);
+  const score = new Map(horses.map((h) => [h.number, jraMarket
+    ? Math.log(h.reinMarketFirstProbability!)
+    : odds
+      ? -Math.log(h.odds!) + 0.2 * Math.log(Math.max(h.firstProbability!, 1e-4))
+      : Math.log(Math.max(h.firstProbability!, 1e-6))]));
+  return { score, basis: odds ? "market" : "first" };
+}
+
+export function replayFinishOrder<T extends MarkHorse & { odds?: number | null }>(horses: T[], league?: "jra" | "nar"): { order: T[]; basis: FinishBasis } {
+  const first = roleOrder(horses, "first");
+  const scored = replayFinishScores(horses, league);
+  if (!scored || first.length !== horses.length || scored.basis === "first") return { order: first, basis: "first" };
+  const rank = new Map(first.map((h, i) => [h.number, i]));
+  const order = [...horses].sort((a, b) => scored.score.get(b.number)! - scored.score.get(a.number)! || rank.get(a.number)! - rank.get(b.number)!);
+  return { order, basis: "market" };
+}
+
 // Existing REIN definition of 人気薄: the 注目候補 panel and the trifecta longshot score
 // both treat 4th favourite or lower as outside the popular group (1〜3番人気).
 export const LONGSHOT_MIN_POPULARITY = 4;

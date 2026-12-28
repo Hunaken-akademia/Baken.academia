@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 const load=async(file,replace=s=>s)=>{const code=ts.transpileModule(replace(readFileSync(new URL(file,import.meta.url),'utf8')),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;};
-const corner=await load('../lib/corner-reference.ts',s=>s.replace(/import model from[^\n]+\n/,'const model:any={models:{4:{}},courses:{}};\n'));
+const corner=await load('../lib/corner-reference.ts',s=>s.replace(/import model from[^\n]+\n/,'const model:any={leagues:{jra:{},nar:{}},audit:{jra:{4:{mae:3}}},courses:{}};\n'));
 const {pacePercents,paceInputs,PACE_PERCENT_BASE}=await import(await load('../lib/pace-percent.ts',s=>s.replace('"./corner-reference"',JSON.stringify(corner))));
 // scripts/rein_pace_research.py の simple_row と同じ入力（10頭、ダート1800m、稍重）。Python 側の答え：差し 7.87%、前残り 72.79%。
 const histories=[[[1,1,1,1],[2,2,1,1],[1,1,2,3]],[[5,5,4,3],[8,8,6,5]],[[12,12,11,9],[10,11,11,10],[14,13,12,8],[9,9,9,9],[13,13,10,7]],[],[[3,3,4,5]],[[7,6,6,4],[6,6,5,5]],[[11,11,12,12]],[[2,2,2,2],[1,1,1,2]],[],[[9,10,8,6],[12,12,12,10]]];
