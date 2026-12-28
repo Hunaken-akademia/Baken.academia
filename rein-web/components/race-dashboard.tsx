@@ -62,6 +62,7 @@ import { PUSH_OPEN_EVENT, raceFromUrl } from "@/lib/push-client";
 import { buildRaceGuide, type GuideTarget } from "@/lib/race-guide";
 import { courseGuideFor } from "@/lib/course-guide";
 import { RaceNewspaper } from "@/components/race-newspaper";
+import { rotationDanger, rotationSigns } from "@/lib/caution-signs";
 import { UpdateNotice } from "@/components/update-notice";
 import { RaceCalendar } from "@/components/race-calendar";
 import { ReinCloudProvider } from "@/components/rein-cloud-provider";
@@ -196,7 +197,8 @@ export default function RaceDashboard({ area = "jra", children, free = false }: 
   const scheduleRequest = useRef(0);
   const visitCache = useRef(new Map<string, Analysis>());
   const danger = useMemo(
-    () => area === "nar" ? undefined : data?.horses.find((h) => h.popularity > 0 && h.popularity <= 3 && h.score < 78),
+    // 中央の危険人気馬：1〜3番人気で注意サインが2つ以上（lib/caution-signs.ts）
+    () => area === "nar" || !data ? undefined : rotationDanger(data.horses)[0],
     [data],
   );
 
@@ -1265,7 +1267,7 @@ function AnalysisScreenContent({ data, activeHorse, danger, loading, onRetry, on
                   {data.race.league === "nar" ? !data.narReference ? "この保存予想は検証反映前" : data.narReference.danger.status==="market-missing" ? "全頭の人気待ち" : data.narReference.danger.status==="held" ? "評価保留" : data.narReference.danger.status!=="adopted" ? "該当なし" : data.narReference.danger.numbers.length ? data.narReference.danger.numbers.map(n=>`${n} ${data.horses.find(h=>h.number===n)?.name??""}`).join("・") : "該当なし" : !rankingReady ? "評価保留" : danger ? `${danger.number} ${danger.name}` : "該当なし"}
                 </p>
                 <p className="mt-1 text-sm text-slate-400">
-                  {!rankingReady ? "評価の取得後に表示します" : "REINの参考評価です。"}
+                  {!rankingReady ? "評価の取得後に表示します" : data.race.league === "nar" ? "REINの参考評価です。" : danger ? `注意サインが重なっています（${rotationSigns(danger).map(x => x.label).join("・")}）。過信しない印です。` : "1〜3番人気で、注意サイン（休み明け・初ダート・叩き2走目・昇級初戦・前走2着）が2つ以上の馬を出します。"}
                 </p>
               </div>
             </CardContent>

@@ -5,7 +5,7 @@ import ts from 'typescript';
 const compile = name => ts.transpileModule(readFileSync(new URL(`../lib/${name}.ts`, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
 const uri = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const json = readFileSync(new URL('../lib/bet-tab-stats.json', import.meta.url), 'utf8');
-const finder = uri(compile('race-finder'));
+const finder = uri(compile('race-finder').replace('"./caution-signs"', JSON.stringify(uri(compile('caution-signs')))));
 const tabsUri = uri(compile('bet-tabs').replace('import stats from "./bet-tab-stats.json";', `const stats = ${json};`).replace('"./race-finder"', JSON.stringify(finder)));
 const tabs = await import(tabsUri);
 const g = await import(uri(compile('race-guide').replace('"./bet-tabs"', JSON.stringify(tabsUri))));

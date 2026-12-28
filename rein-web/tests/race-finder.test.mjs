@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const code=ts.transpileModule(readFileSync(new URL('../lib/race-finder.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const compile=name=>ts.transpileModule(readFileSync(new URL(`../lib/${name}.ts`,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const code=compile('race-finder').replace('"./caution-signs"',JSON.stringify('data:text/javascript;base64,'+Buffer.from(compile('caution-signs')).toString('base64')));
 const {effectiveContenders,classifyRace,finderHit,trifectaResult,finderRow,FINDER_REFERENCE,readingGuide,nextRacesToRead}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 test('effective contenders match the SQL used for validation and reject incomplete markets',()=>{
   // Niigata 1R on 2026-10-25: the validation query gives 8.38157004909969.

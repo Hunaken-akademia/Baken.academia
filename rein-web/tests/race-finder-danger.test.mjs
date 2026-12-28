@@ -47,3 +47,18 @@ test('outsider picks: REIN main / rival at popularity 4 or lower', async () => {
   assert.deepEqual(outsiderPicks({ horses, picks: { status: 'ready', main: { number: 4 }, rival: { number: 9 } } }).map(o => o.role), ['対抗']);
   assert.deepEqual(outsiderPicks({ horses, picks: { status: 'pending', main: { number: 14 } } }), []);
 });
+
+test('central: with rotation facts, 1-3番人気 carrying two or more caution signs', () => {
+  const rot = (over = {}) => ({ last_date: '2026-11-29', days: 28, days_before_last: 21, last_finish: 5, class_up: false, first_dirt: false, ...over });
+  const jra = [
+    { number: 1, name: 'A', popularity: 1, firstSuitability: 0.1, rotation: rot({ days: 211, last_finish: 1, class_up: true }) }, // 休み明け＋昇級初戦
+    { number: 5, name: 'B', popularity: 2, firstSuitability: 0.1, rotation: rot({ last_finish: 2 }) }, // 前走2着だけ
+    { number: 7, name: 'C', popularity: 3, firstSuitability: 0.9, rotation: rot({ first_dirt: true, days_before_last: 120 }) }, // 初ダート＋叩き2走目
+    { number: 9, name: 'D', popularity: 6, firstSuitability: 0.9, rotation: rot({ days: 400, first_dirt: true }) }, // 人気薄は出さない
+    { number: 8, name: 'E', popularity: 4, firstSuitability: 0.8, rotation: null },
+  ];
+  assert.deepEqual(dangerHorses('jra', { horses: jra }), [
+    { number: 1, name: 'A', popularity: 1, level: 'weak' },
+    { number: 7, name: 'C', popularity: 3, level: 'weak' },
+  ]);
+});
