@@ -16,6 +16,7 @@ declare
 begin
   select min(race_date), max(race_date) into first_day, history_last from private.jra_payouts where bet_type = 'win';
   delete from public.rein_jockey_popularity_stats where league = 'jra';
+  drop table if exists pg_temp.jockey_popularity_runs;
   create temporary table jockey_popularity_runs on commit drop as
   with paid as (
     select distinct race_id from private.jra_payouts where bet_type = 'win'
