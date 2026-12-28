@@ -55,6 +55,7 @@ export function ReinMenu({ area, free = false }: { area: "jra" | "nar"; free?: b
             ? <a href={MEMBER_PLANS_URL} className={item}>会員版のご案内<span aria-hidden="true">→</span></a>
             : <>
               <a href={`/dictionary?area=${area}`} className={item}>REIN辞典<span aria-hidden="true">→</span></a>
+              {area === "jra" && <a href="/jockey-returns" data-testid="rein-menu-jockey-returns" className={item}>騎手の人気別 単勝・複勝回収率（中央）<span aria-hidden="true">→</span></a>}
               <button type="button" onClick={() => { setOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} className={item}>運営チャット（画面の一番上）<span aria-hidden="true">↑</span></button>
               <a href="/" className={item}>トップ（中央・地方の選択）<span aria-hidden="true">→</span></a>
               <form action="/auth/signout" method="post"><button className={`${item} text-slate-300`}>ログアウト</button></form>

@@ -9,6 +9,20 @@ on:
       - scripts/import_jra_analysis_to_supabase.py
       - scripts/download_supabase_archive.sh
       - scripts/download_jra_normalized_from_supabase.sh
+      - scripts/import_jra_recent_to_supabase.py
+  schedule:
+    # 23:20 JST: add the last 3 days of JRA results (final popularity) and payouts.
+    - cron: '20 14 * * *'
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: 'JST date YYYY-MM-DD (empty: last 3 days)'
+        required: false
+        type: string
+      end_date:
+        description: 'JST date YYYY-MM-DD (empty: yesterday)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -20,6 +34,8 @@ concurrency:
 
 jobs:
   import:
+    # The full 2019-2026 re-import takes hours: run it only when asked by commit message.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[jra-full-import]')
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -42,3 +58,23 @@ jobs:
         run: bash scripts/download_jra_normalized_from_supabase.sh .odds-normalized
       - name: Import into Supabase analysis tables
         run: python scripts/import_jra_analysis_to_supabase.py
+
+  recent:
+    # Daily, manual, or a push whose commit message has [jra-recent] (backfills from 2026-09-14,
+    # the day after the original import ended). Upserts are idempotent.
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[jra-recent]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch JRA results and payouts, then import
+        env:
+          START_DATE: ${{ github.event_name == 'push' && '2026-09-14' || inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          PYTHONPATH: src:scripts
+        run: python -u scripts/import_jra_recent_to_supabase.py ${START_DATE:+--start-date "$START_DATE"} ${END_DATE:+--end-date "$END_DATE"}

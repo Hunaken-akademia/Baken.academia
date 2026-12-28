@@ -22,7 +22,7 @@ export function jockeyContext(title:string,course:string,gate?:number){
  return {venue,surface,distance,turn,gate:gateBand,venueSurface:venue&&surface?`${venue}|${surface}`:'',venueDistance:venue&&surface&&distance?`${venue}|${surface}|${distance}`:''} as Record<string,string>;
 }
 export function conditionLabel(group:string,key:string){return key.split('|').map(part=>group==='distance'||group==='venueDistance'?/^\d+$/.test(part)?`${part}m`:part:part).join('・');}
-export function returnRate(row:PopularityRow|undefined,kind:'win'|'place'){return row?.[1]?row[kind==='win'?5:6]/row[1]:null;}
+export function returnRate(row:PopularityRow|undefined,kind:'win'|'place'){return row?.[1]?row[kind==='win'?5:6]/row[1]/100:null;}
 export function popularityRow(rows:PopularityRow[]|undefined,popularity?:number){return popularity?rows?.find(r=>r[0]===popularity):undefined;}
 export function matchJockeyId(reference:JockeyReference,id?:string,name?:string){
  const profile=matchJockey(reference,id,name);if(!profile)return null;

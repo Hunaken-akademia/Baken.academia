@@ -50,7 +50,7 @@ function JockeyConditions({profile,context,mounts}:{profile:JockeyProfile;contex
 function PopularityPeriodPicker({popularity,period,setPeriod}:{popularity:PopularityStats;period:PopularityPeriod;setPeriod:(p:PopularityPeriod)=>void}){
  const choices=([['all','約5年'],['3y','直近3年']] as const).filter(([key])=>popularity.periods[key]);const current=popularity.periods[period];
  return <div className="mb-4 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-amber-100">人気別の単勝・複勝回収率</p><div role="group" aria-label="回収率の集計期間" className="flex gap-1">{choices.map(([key,label])=><button key={key} type="button" aria-pressed={period===key} onClick={()=>setPeriod(key)} className={`min-h-10 rounded-lg border px-3 text-xs ${period===key?'border-amber-300 bg-amber-300/20 text-amber-100':'border-slate-600 text-slate-300'}`}>{label}</button>)}</div></div>
- <p className="mt-2 text-xs leading-5 text-slate-400">{current?`中央・${current.dateFrom}〜${current.dateTo}の確定人気と払戻から集計。`:''}100円ずつ買い続けたときの戻り（100%で元が戻る）です。全騎手・全馬の平均は単勝・複勝とも約70%。騎乗数が少ない人気は少しの的中で大きく動くので、30騎乗未満は参考にとどめてください。今回の人気は表示時点の人気です。</p></div>;
+ <p className="mt-2 text-xs leading-5 text-slate-400">{current?`中央・${current.dateFrom}〜${current.dateTo}の確定人気と払戻から集計。`:''}100円ずつ買い続けたときの戻り（100%で元が戻る）です。全騎手・全馬の平均は単勝・複勝とも約70%。騎乗数が少ない人気は少しの的中で大きく動くので、30騎乗未満は参考にとどめてください。今回の人気は表示時点の人気です。<a href="/jockey-returns" className="ml-1 text-cyan-200 underline">中央の騎手全員の人気別回収率を見る →</a></p></div>;
 }
 function PopularityCell({row,popularity}:{row:PopularityRow|undefined;popularity?:number}){
  if(!popularity)return <td className="p-3 text-slate-400">人気未確定</td>;

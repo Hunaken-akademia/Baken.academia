@@ -22,6 +22,7 @@ export const config = {
     "/api/:path*",
     "/",
     "/dictionary/:path*",
+    "/jockey-returns/:path*",
     "/jra/:path*",
     "/nar/:path*",
     "/api/races/:path*",

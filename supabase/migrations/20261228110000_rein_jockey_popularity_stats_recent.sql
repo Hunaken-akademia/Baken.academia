@@ -1,7 +1,7 @@
 -- 騎手×人気別の単複回収率に、2026-09-14以降の中央のレースを足す。
 -- private.jra_payouts は 2026-09-13 で止まっているので、その翌日からは REIN が保存しているレース（rein_race_snapshots の live、結果・払戻つき）を使う。
 -- この部分の人気は発走数分前に取った人気（確定人気ではない）。
--- 毎日 22:30（日本時間）に集計し直す。
+-- 毎日 0:30（日本時間）に集計し直す（23:20 の確定データ取り込みのあと）。
 create or replace function public.rein_refresh_jockey_popularity_stats()
 returns integer
 language plpgsql
@@ -71,4 +71,4 @@ revoke all on function public.rein_refresh_jockey_popularity_stats() from public
 grant execute on function public.rein_refresh_jockey_popularity_stats() to service_role;
 
 select cron.unschedule(jobid) from cron.job where jobname = 'rein-jockey-popularity-stats';
-select cron.schedule('rein-jockey-popularity-stats', '30 13 * * *', 'select public.rein_refresh_jockey_popularity_stats()');
+select cron.schedule('rein-jockey-popularity-stats', '30 15 * * *', 'select public.rein_refresh_jockey_popularity_stats()');
