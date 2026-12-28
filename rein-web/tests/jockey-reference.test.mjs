@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import ts from 'typescript';
 const code=ts.transpileModule(readFileSync(new URL('../lib/jockey-reference.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
-const {jockeyPercent,jockeyInterval,jockeyContext,matchJockey,returnRate,popularityRow,matchJockeyId}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const {jockeyPercent,jockeyInterval,jockeyContext,matchJockey,returnRate,popularityRow,matchJockeyId,popularityJockeyIds}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 test('exact rate and sparse interval preserve counts and distinguish missing values',()=>{
  assert.equal(jockeyPercent([10,1,2,3],3),30);assert.equal(jockeyPercent(undefined,3),null);assert.equal(jockeyPercent([0,0,0,0],1),null);
  const ci=jockeyInterval([2,1,1,1]);assert.ok(ci[0]<20&&ci[1]>80);assert.equal(jockeyInterval(undefined),null);
@@ -22,4 +22,9 @@ test('popularity return rates divide summed 100-yen payouts by rides',()=>{
  const row=[3,300,44,86,129,23710,24000];assert.equal(returnRate(row,'win'),0.7903333333333333);assert.equal(returnRate(row,'place'),0.8);assert.equal(returnRate(undefined,'win'),null);assert.equal(returnRate([1,0,0,0,0,0,0],'win'),null);
  assert.equal(popularityRow([row],3),row);assert.equal(popularityRow([row],undefined),undefined);
  const a={name:'川田 将雅',groups:{}},r={jockeys:{1088:a}};assert.equal(matchJockeyId(r,'01088','x'),'1088');assert.equal(matchJockeyId(r,undefined,'川田将雅'),'1088');
+});
+test('riders without a JRA id use the name key of the popularity table',()=>{
+ const r={jockeys:{1088:{name:'川田 将雅',groups:{}}}};
+ assert.deepEqual(popularityJockeyIds(r,'01088','川田将雅'),['1088','n:川田将雅']);assert.deepEqual(popularityJockeyIds(r,'05473','C.デムーロ'),['5473','n:C.デムーロ']);
+ assert.deepEqual(popularityJockeyIds(r,undefined,'吉原 寛人'),['n:吉原寛人']);assert.deepEqual(popularityJockeyIds(r,undefined,'a",b'),['n:a,b']);assert.deepEqual(popularityJockeyIds(r,undefined,''),[]);
 });
