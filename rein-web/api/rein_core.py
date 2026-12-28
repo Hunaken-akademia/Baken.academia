@@ -87,6 +87,35 @@ def prepare_inference_history(raw: pd.DataFrame) -> pd.DataFrame:
     return x
 
 
+# 「ローテ注意サイン」の材料（2026-12-28、docs/validation/caution-signs-20261228.md）。
+# 検証と同じ決め方：中央の平地（芝・ダート）の走りだけを前走・2走前として数える。予想の計算には使わない。
+ROTATION_CLASS = {"新馬": 0, "未勝利": 0, "500万円以下": 1, "1勝クラス": 1, "1000万円以下": 2,
+                  "2勝クラス": 2, "1600万円以下": 3, "3勝クラス": 3, "オープン": 4}
+
+
+def rotation_facts(horse: pd.DataFrame, race: dict[str, Any]) -> dict[str, Any] | None:
+    """Facts about a runner's last two JRA flat starts; `horse` is its history before the race, oldest first."""
+    if race.get("surface") not in ("芝", "ダート"):
+        return None
+    flat = horse.loc[horse["surface"].isin(["芝", "ダート"])]
+    if not len(flat):
+        return None
+    race_date = pd.Timestamp(race["race_date"])
+    previous = flat.iloc[-1]
+    finish = pd.to_numeric(pd.Series([previous["finish_position"]]), errors="coerce").iloc[0]
+    days = int((race_date - previous["race_date"]).days)
+    before = int((previous["race_date"] - flat.iloc[-2]["race_date"]).days) if len(flat) > 1 else None
+    current, prior = ROTATION_CLASS.get(str(race.get("race_class"))), ROTATION_CLASS.get(str(previous["race_class"]))
+    return {
+        "last_date": previous["race_date"].date().isoformat(),
+        "days": days,
+        "days_before_last": before,
+        "last_finish": int(finish) if pd.notna(finish) else None,
+        "class_up": bool(current is not None and prior is not None and current > prior),
+        "first_dirt": bool(race["surface"] == "ダート" and not flat["surface"].eq("ダート").any()),
+    }
+
+
 def _rate(frame: pd.DataFrame) -> tuple[float, float, float, float]:
     finish = pd.to_numeric(frame["finish_position"], errors="coerce").dropna()
     starts = float(len(finish))
@@ -158,6 +187,7 @@ class ReinRuntime:
         mean_carried = np.nanmean([float(runner.get("weight_carried") or np.nan) for runner in runners])
         mean_weight = np.nanmean([float(runner.get("horse_weight") or np.nan) for runner in runners])
         rows: list[dict[str, Any]] = []
+        rotation: list[dict[str, Any] | None] = []
 
         for runner in runners:
             horse_id = str(runner.get("horse_id", "0")).lstrip("0") or "0"
@@ -259,7 +289,9 @@ class ReinRuntime:
             row["class_vs_recent_max"] = current_class - row["recent5_max_class"]
             row["distance_vs_recent3"] = distance - row["recent3_distance_m"]
             rows.append(row)
+            rotation.append(rotation_facts(horse, race))
 
+        self._last_rotation = rotation
         frame = pd.DataFrame(rows)
         frame["expected_front_count"] = float(frame["prior_early_pct"].le(.25).sum())
         frame["relative_early"] = frame["prior_early_pct"] - frame["prior_early_pct"].mean()
@@ -511,6 +543,8 @@ class ReinRuntime:
 
     def score(self, race: dict[str, Any], runners: list[dict[str, Any]]) -> dict[str, Any]:
         full_frame = self._feature_frame_full(race, runners)
+        # Filled by _feature_frame_full above (scoring runs one race at a time under the inference lock).
+        rotation = getattr(self, "_last_rotation", None) or []
         frame = self._legacy_feature_frame(full_frame, runners)
         third_order = self.schema.get("role_feature_order", {}).get(
             "third", self.schema["feature_order"]
@@ -578,6 +612,7 @@ class ReinRuntime:
                 "second_reasons": local_reasons("second", index),
                 "third_reasons": local_reasons("third", index),
                 "market_difference_score": float(market_difference[index]) if market_difference is not None else None,
+                "rotation": rotation[index] if index < len(rotation) else None,
             })
         result = {"version": self.version, "feature_count": len(frame.columns), "runners": output}
         if market_difference is not None:

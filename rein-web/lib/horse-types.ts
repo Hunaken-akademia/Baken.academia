@@ -34,6 +34,8 @@ export type Horse = {
   weightChange?: number;
   pedigree?: string;
   sire?: string;
+  // 中央だけ：中央の平地の前走・2走前の事実（api/rein_core.py rotation_facts）。注意サイン（lib/caution-signs.ts）に使う。
+  rotation?: import("./caution-signs").Rotation | null;
   recent?: { g1: number; runs: Array<[string, string, string, number | null, number | null, number | null, string]> };
   // 外国調教馬だけ：海外を含む近走（netkeiba）。指数には使わない表示用。
   overseas?: OverseasRecord;

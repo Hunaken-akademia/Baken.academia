@@ -27,9 +27,9 @@ test("評価が保留なら印を付けず、買い目が保留なら△も買�
   assert.ok(!paper.rows.some(r => r.mark === "△"));
 });
 test("全部の目に入る馬がいれば軸でまとめ、いなければ目をそのまま並べる", () => {
-  assert.deepEqual(paperBet("馬連", ["4-11", "11-13"]), { type: "馬連", points: 2, axis: 11, partners: ["4", "13"] });
-  assert.deepEqual(paperBet("3連複", ["1-3-11", "1-3-12", "4-5-6"]), { type: "3連複", points: 3, axis: null, partners: ["1-3-11", "1-3-12", "4-5-6"] });
-  assert.deepEqual(paperBet("単勝", ["11"]), { type: "単勝", points: 1, axis: 11, partners: [] });
+  assert.deepEqual(paperBet("馬連", ["4-11", "11-13"]), { type: "馬連", points: 2, axis: 11, partners: ["4", "13"], combos: ["4-11", "11-13"] });
+  assert.deepEqual(paperBet("3連複", ["1-3-11", "1-3-12", "4-5-6"]), { type: "3連複", points: 3, axis: null, partners: ["1-3-11", "1-3-12", "4-5-6"], combos: ["1-3-11", "1-3-12", "4-5-6"] });
+  assert.deepEqual(paperBet("単勝", ["11"]), { type: "単勝", points: 1, axis: 11, partners: [], combos: ["11"] });
 });
 test("◎と買い目の軸が違うときだけ説明を出す", () => {
   assert.match(buildNewspaper(base()).axisNote, /4番/);
@@ -75,4 +75,19 @@ test("ばんえい・障害では隊列と％を出さない", () => {
   const paper = buildNewspaper(base({ race: { league: "nar", title: "帯広 1R", course: "ばんえい200m", condition: "" } }));
   assert.equal(paper.lanes.length, 0);
   assert.ok(paper.rows.every(r => r.top3 === null && r.win === null));
+});
+
+test("注意サイン：中央はローテ、地方は馬体重。無料版と障害には出さない", () => {
+  const rot = (over = {}) => ({ last_date: "2026-11-01", days: 28, days_before_last: 21, last_finish: 5, class_up: false, first_dirt: false, ...over });
+  const horses = [horse(1, { rotation: rot({ days: 211, last_finish: 1, class_up: true }) }), horse(2, { rotation: rot({ last_finish: 2 }) }), horse(3, { rotation: rot() }), horse(4), horse(5), horse(6, { rotation: rot({ days: 300, first_dirt: true }) })];
+  const paper = buildNewspaper(base({ horses }));
+  assert.deepEqual(paper.rows.map(r => r.signs.map(s => s.key)), [["layoff", "classUp"], ["lastSecond"], [], [], [], ["layoff", "firstDirt"]]);
+  assert.deepEqual(paper.caution.horses.map(r => r.horse.number), [1, 2, 6]);
+  assert.deepEqual(paper.caution.danger.map(h => h.number), [1]); // 6番は6番人気なので危険人気馬にしない
+  assert.equal(buildNewspaper(base()).caution, null);
+  assert.equal(buildNewspaper(base({ horses, free: true, tickets: [] })).caution, null);
+  assert.equal(buildNewspaper(base({ horses, race: { league: "jra", title: "中山8R 障害OP", course: "障害 3200m", condition: "良" } })).caution, null);
+  const nar = buildNewspaper(base({ race: { league: "nar", title: "大井 8R C1", course: "ダート1200m 右", condition: "良" }, horses: [horse(1, { weightChange: 14, rotation: rot({ days: 300 }) }), horse(2, { weightChange: -12 }), horse(3, { weightChange: 4 }), horse(4), horse(5), horse(6)] }));
+  assert.deepEqual(nar.caution.horses.map(r => r.signs[0].label), ["馬体重 +14kg", "馬体重 −12kg"]);
+  assert.deepEqual(nar.caution.danger, []);
 });

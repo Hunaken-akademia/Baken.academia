@@ -6,6 +6,7 @@ import { courseGuideFor, type CourseGuide } from "./course-guide";
 import { classifyRace, RACE_KINDS } from "./race-finder";
 import { roleOrder, type Picks } from "./marks";
 import type { Horse } from "./horse-types";
+import { cautionSigns, rotationDanger, type CautionSign } from "./caution-signs";
 import type { Ticket } from "./tickets";
 
 export type NewspaperInput = {
@@ -19,13 +20,17 @@ export type PaperMark = "◎" | "○" | "▲" | "△" | "☆";
 export type PaperRow = {
   horse: Horse; mark: PaperMark | null; comment: string; win: number | null; top3: number | null;
   recent: Array<{ rank: number | null }>;
+  // 注意サイン（lib/caution-signs.ts）。会員版の平地だけ。
+  signs: CautionSign[];
 };
-export type PaperBet = { type: string; points: number; axis: number | null; partners: string[] };
+export type PaperBet = { type: string; points: number; axis: number | null; partners: string[]; combos: string[] };
 export type Newspaper = {
   headline: { name: string; line: string | null } | null; sub: string;
   facts: Array<{ label: string; value: string }>;
   bets: PaperBet[]; axisNote: string | null; rows: PaperRow[]; recentLabel: "近3走" | "近走4角"; recentNote: string;
   lanes: Array<{ style: string; horses: Horse[] }>; view: string[]; course: CourseGuide | null;
+  // 注意サインの付いた馬と、その説明。danger は中央の危険人気馬（1〜3番人気でサイン2つ以上）。
+  caution: { horses: Array<{ horse: Horse; signs: CautionSign[] }>; danger: Horse[]; note: string } | null;
 };
 
 const STYLES = ["逃げ", "先行", "好位", "差し", "追込"];
@@ -57,12 +62,12 @@ export function paperMarks(input: Pick<NewspaperInput, "picks" | "horses" | "tic
 
 const mainline = (tickets: Ticket[], type: string) => tickets.find(t => t.type === type)?.tiers.find(t => t.group === "本線")?.selections ?? [];
 
-// 全部の目に入っている馬がいれば「軸 − 相手」にまとめる
+// 全部の目に入っている馬がいれば軸。画面は combos を1点ずつ箱で出し、軸の番号だけ赤くする
 export function paperBet(type: string, selections: string[]): PaperBet {
   const sets = selections.map(s => s.split("-"));
-  if (sets.length === 1 && sets[0].length === 1) return { type, points: 1, axis: Number(sets[0][0]), partners: [] };
+  if (sets.length === 1 && sets[0].length === 1) return { type, points: 1, axis: Number(sets[0][0]), partners: [], combos: selections };
   const axis = sets.length > 1 && sets[0].length > 1 ? sets[0].find(n => sets.every(s => s.includes(n))) : undefined;
-  return { type, points: selections.length, axis: axis ? Number(axis) : null, partners: axis ? sets.map(s => s.filter(n => n !== axis).join("-")) : selections };
+  return { type, points: selections.length, axis: axis ? Number(axis) : null, partners: axis ? sets.map(s => s.filter(n => n !== axis).join("-")) : selections, combos: selections };
 }
 
 export function buildNewspaper(input: NewspaperInput): Newspaper {
@@ -91,6 +96,7 @@ export function buildNewspaper(input: NewspaperInput): Newspaper {
   };
   const rows = [...horses].sort((a, b) => a.number - b.number).map(horse => ({
     horse, mark: marks.get(horse.number) ?? null, comment: comment(horse), win: percents.get(horse.number)?.win ?? null, top3: percents.get(horse.number)?.top3 ?? null,
+    signs: flat && !free ? cautionSigns(league, horse) : [],
     recent: hasRuns ? (horse.recent?.runs ?? []).slice(0, 3).map(r => ({ rank: r[3] })) : (horse.recentPositions ?? []).slice(0, 3).map(p => ({ rank: lastCorner(p) })),
   }));
 
@@ -115,7 +121,16 @@ export function buildNewspaper(input: NewspaperInput): Newspaper {
   if (longshot) view.push(`穴は${pop(longshot)}${longshot.name}で、AIの1着評価が人気を上回っています。`);
   if (flat && front) view.push(`${paceText}です。`);
 
+  const signed = rows.filter(r => r.signs.length).map(r => ({ horse: r.horse, signs: r.signs }));
+  const caution = signed.length ? {
+    horses: signed, danger: league === "jra" ? rotationDanger(signed.map(r => r.horse)) : [],
+    note: league === "jra"
+      ? "同じオッズ・同じ頭数の馬と比べた中央の実績です。2024〜2026年は、サインが2つ以上の1〜3番人気は3着内率が3.6pt低く、単勝回収率75%・複勝回収率80%でした（サインなしは82%・85%）。「消し」ではなく「過信しない」印です。"
+      : "同じオッズ・同じ頭数の馬と比べた地方2026年3〜12月の実績です。体重が大きく動いた馬でも3着以内に来ることは多く、「消し」ではなく「過信しない」印です。",
+  } : null;
+
   return {
+    caution,
     headline: main ? { name: main.name, line: lastRun(main) ? `前走${shortRaceName(lastRun(main)!.name)}${lastRun(main)!.finish}着から挑む` : null } : null,
     sub: paceText,
     facts: [...(kind ? [{ label: "レースの型", value: kind }] : []), { label: league === "nar" ? "近走の先行構成" : "展開", value: input.pace.label }, ...(input.confidence ? [{ label: "上位3頭への集中", value: input.confidence }] : [])],

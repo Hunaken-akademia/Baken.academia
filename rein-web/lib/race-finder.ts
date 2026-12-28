@@ -4,6 +4,8 @@
 // Cut-offs were fixed on authentic prestart odds (2026-09-27/28 to 10-12/13)
 // and audited on the following two weeks; see docs/validation/race-finder-20261028.md.
 
+import { rotationDanger } from "./caution-signs";
+
 export type RaceKind = "solid" | "middle" | "rough";
 export type League = "jra" | "nar";
 
@@ -99,6 +101,13 @@ export const JRA_DANGER_GAP = 5;
 export function dangerHorses(league: League, payload: Record<string, any>): DangerHorse[] {
   const horses: Horse[] = Array.isArray(payload.horses) ? payload.horses : [];
   if (league === "jra") {
+    // 2026-12-28〜：注意サイン（休み明け・初ダート・叩き2走目・昇級初戦・前走2着）が2つ以上の1〜3番人気。
+    // 同じオッズ・頭数の馬より3着内率 −3.6pt、単勝回収率75%（docs/validation/caution-signs-20261228.md）。
+    // rotation の無い古い保存データは、下の今までの決め方（1着適性の順位）のまま。
+    if (horses.some(h => (h as any).rotation)) {
+      return rotationDanger(horses.filter(h => Number.isFinite(Number(h.number))).map(h => ({ ...(h as any), number: Number(h.number), popularity: Number(h.popularity) })))
+        .map(h => ({ number: h.number, name: String(h.name ?? ""), popularity: h.popularity, level: "weak" as const }));
+    }
     // 人気の付いた馬（取消・除外を除く）の中で1着適性の順位を付ける。1着適性の欠けた馬がいると順位がずれるので出さない。
     const runners = horses.filter(h => Number(h.popularity) > 0 && Number.isFinite(Number(h.number)));
     if (runners.length < 5 || runners.some(h => h.firstSuitability == null || !Number.isFinite(Number(h.firstSuitability)))) return [];
