@@ -52,8 +52,8 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$key" -in .github/wake-research/bundle.enc | tar xz -C work
           m="${{ inputs.mode }}"; [ -n "$m" ] || m=$(cat .github/wake-research/mode.txt)
           echo "MODE=$m" >> "$GITHUB_ENV"
-          # 24場の攻略（venue）は公式結果を11/30まで使う
-          if [[ "$m" == *venue* ]]; then printf "K_START=2024-11-01\nK_END=2026-11-30\n" >> "$GITHUB_ENV"; else printf "K_START=2021-10-17\nK_END=2026-11-11\n" >> "$GITHUB_ENV"; fi
+          # 24場の攻略（venue）は公式結果を前月末（12/31）まで使う
+          if [[ "$m" == *venue* ]]; then printf "K_START=2024-11-01\nK_END=2026-12-31\n" >> "$GITHUB_ENV"; else printf "K_START=2021-10-17\nK_END=2026-11-11\n" >> "$GITHUB_ENV"; fi
       - name: Restore official results cache
         if: "!contains(env.MODE, 'tabrebuild') && !contains(env.MODE, 'partners') && !contains(env.MODE, 'aitype') && !contains(env.MODE, 'scan') && !contains(env.MODE, 'tmpl') && !contains(env.MODE, 'gosei') && !contains(env.MODE, 'nobal') && !contains(env.MODE, 'rehearsal')"
         uses: actions/cache/restore@v4
@@ -262,10 +262,10 @@ jobs:
         if: contains(env.MODE, 'venue') && env.K_OK == '1'
         run: |
           set -euo pipefail
-          # 24場の攻略：足の印・ターン・展示区分・決まり手職人を場ごとに1年分（2025/12/1〜2026/11/30）。読み取りのみ、数字はログに出さない。
+          # 24場の攻略：足の印・ターン・展示区分・決まり手職人を場ごとに1年分（2026/1/1〜2026/12/31）。読み取りのみ、数字はログに出さない。
           mkdir -p work/vg && openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$WAKE_KEY" -in .github/wake-research/venue.enc | tar xz -C work/vg
-          node work/vg/research/venue-guide-20261201/export_ex.mjs 2025-07-07 2026-11-30 work/vg/ex.jsonl > logs/venue_export.log 2>&1
-          python work/vg/research/venue-guide-20261201/venue_job.py work/research/ashi-marks-20261112/data_k work/vg/ex.jsonl work/vg/venue.json > logs/venue.log 2>&1
+          node work/vg/research/venue-guide-20261201/export_ex.mjs 2025-07-07 2026-12-31 work/vg/ex.jsonl > logs/venue_export.log 2>&1
+          VG_START=2026-01-01 VG_END=2026-12-31 python work/vg/research/venue-guide-20261201/venue_job.py work/research/ashi-marks-20261112/data_k work/vg/ex.jsonl work/vg/venue.json > logs/venue.log 2>&1
       - name: Upload encrypted model output
         if: contains(env.MODE, 'tickets')
         uses: actions/upload-artifact@v4
